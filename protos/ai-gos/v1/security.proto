@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/ai-gos/v1;pb";
+
+service SecurityRuntime {
+  rpc CheckPrompt(CheckPromptRequest) returns (CheckPromptResponse);
+  rpc CheckResponse(CheckResponseRequest) returns (CheckResponseResponse);
+  rpc GetThreatSummary(GetThreatSummaryRequest) returns (ThreatSummaryResponse);
+  rpc ListThreats(ListThreatsRequest) returns (ListThreatsResponse);
+}
+
+message CheckPromptRequest {
+  string prompt_text = 1;
+  string asset_id = 2;
+  string user_id = 3;
+  repeated string context = 4;
+}
+
+message CheckPromptResponse {
+  bool blocked = 1;
+  double risk_score = 2;
+  repeated string flags = 3;       // injection, jailbreak, pii, secret
+  string decision = 4;             // allow, block, review
+  string reason = 5;
+}
+
+message CheckResponseRequest {
+  string response_text = 1;
+  string asset_id = 2;
+  string prompt_id = 3;
+}
+
+message CheckResponseResponse {
+  bool blocked = 1;
+  double risk_score = 2;
+  repeated string flags = 3;       // data_leakage, harmful_content, pii
+  string decision = 4;
+}
+
+message ThreatEvent {
+  string id = 1;
+  string type = 2;                 // prompt_injection, jailbreak, data_leakage, model_extraction
+  string severity = 3;             // critical, high, medium, low
+  string status = 4;               // open, investigating, resolved
+  string source = 5;
+  string asset_id = 6;
+  string user_id = 7;
+  string description = 8;
+  string detected_at = 9;
+  bool mitigated = 10;
+}
+
+message GetThreatSummaryRequest {}
+message ThreatSummaryResponse {
+  int32 total_threats = 1;
+  int32 critical_count = 2;
+  int32 high_count = 3;
+  int32 blocked_count = 4;
+  int32 open_count = 5;
+  map<string, int32> by_type = 6;
+}
+
+message ListThreatsRequest {
+  string severity = 1;
+  string status = 2;
+  string type = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+}
+
+message ListThreatsResponse {
+  repeated ThreatEvent threats = 1;
+  int32 total = 2;
+}

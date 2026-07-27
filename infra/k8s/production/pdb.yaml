@@ -1,0 +1,19 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: inventory-pdb
+  namespace: ai-gos
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: inventory }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: frontend-pdb
+  namespace: ai-gos
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: frontend }

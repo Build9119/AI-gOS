@@ -1,0 +1,178 @@
+openapi: "3.1.0"
+info:
+  title: AI-GOS API
+  version: "1.0.0"
+  description: Enterprise AI Governance Operating System — REST API
+  contact:
+    name: AI-GOS Team
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development (via Next.js proxy)
+  - url: https://api.ai-gos.io/api/v1
+    description: Production
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: next-auth.session-token
+  schemas:
+    Asset:
+      type: object; properties:
+        id: { type: string }; name: { type: string }
+        type: { type: string }; description: { type: string }
+        owner: { type: string }; department: { type: string }
+        risk_score: { type: number }; trust_score: { type: number }
+        status: { type: string }; version: { type: string }
+        monthly_cost: { type: number }
+    Error:
+      type: object; properties:
+        error: { type: string }
+
+paths:
+  # ── Inventory Service ──────────────────────────────────────────────
+  /health:
+    get:
+      summary: Health check; tags: [System]
+      responses:
+        "200": { description: OK; content: { application/json: { schema: { type: object; properties: { status: { type: string }, service: { type: string } } } } } }
+  /stats:
+    get:
+      summary: Asset statistics; tags: [Inventory]
+      responses:
+        "200": { description: Asset stats; content: { application/json: { schema: { type: object; properties: { total_assets: { type: integer }, active_assets: { type: integer }, avg_risk_score: { type: number }, total_monthly_spend: { type: number } } } } } }
+  /assets:
+    get:
+      summary: List AI assets; tags: [Inventory]
+      parameters:
+        - { name: type, in: query, schema: { type: string } }
+        - { name: department, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: search, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Asset list; content: { application/json: { schema: { type: object; properties: { assets: { type: array, items: { $ref: "#/components/schemas/Asset" } }, total: { type: integer } } } } } }
+    post:
+      summary: Create AI asset; tags: [Inventory]
+      requestBody: { required: true, content: { application/json: { schema: { type: object; properties: { name: { type: string }, type: { type: string }, description: { type: string }, owner: { type: string }, department: { type: string } } } } } }
+      responses: { "201": { description: Created }, "400": { description: Bad request, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } }
+  /assets/{id}:
+    get:
+      summary: Get asset by ID; tags: [Inventory]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Asset }, "404": { description: Not found } }
+
+  # ── Discovery Service ──────────────────────────────────────────────
+  /discovery/connectors:
+    get:
+      summary: List connectors; tags: [Discovery]
+      responses: { "200": { description: Connector list } }
+  /discovery/shadow:
+    get:
+      summary: Shadow AI findings; tags: [Discovery]
+      responses: { "200": { description: Shadow AI } }
+  /discovery/scan:
+    post:
+      summary: Trigger scan; tags: [Discovery]
+      requestBody: { content: { application/json: { schema: { type: object; properties: { connector_id: { type: string } } } } } }
+      responses: { "200": { description: Scan started } }
+
+  # ── Policy Service ─────────────────────────────────────────────────
+  /policies:
+    get:
+      summary: List policies; tags: [Policy]
+      responses: { "200": { description: Policy list } }
+  /policies/evaluate:
+    post:
+      summary: Evaluate policy action; tags: [Policy]
+      requestBody: { content: { application/json: { schema: { type: object; properties: { asset_id: { type: string }, action: { type: string } } } } } }
+      responses: { "200": { description: Evaluation result } }
+
+  # ── Audit Service ──────────────────────────────────────────────────
+  /audit/events:
+    get:
+      summary: List audit events; tags: [Audit]
+      responses: { "200": { description: Audit events } }
+    post:
+      summary: Record audit event; tags: [Audit]
+      requestBody: { content: { application/json: { schema: { type: object; properties: { event_type: { type: string }, actor: { type: string }, action: { type: string }, resource_type: { type: string } } } } } }
+      responses: { "201": { description: Recorded } }
+
+  # ── Security Service ───────────────────────────────────────────────
+  /security/threats:
+    get:
+      summary: List threats; tags: [Security]
+      parameters: [{ name: severity, in: query, schema: { type: string } }, { name: status, in: query, schema: { type: string } }]
+      responses: { "200": { description: Threat list } }
+  /security/check-prompt:
+    post:
+      summary: Check prompt for injection; tags: [Security]
+      requestBody: { content: { application/json: { schema: { type: object; properties: { prompt_text: { type: string }, asset_id: { type: string } } } } } }
+      responses: { "200": { description: Prompt check result } }
+
+  # ── Agent Service ──────────────────────────────────────────────────
+  /agents:
+    get:
+      summary: List agents; tags: [Agent Runtime]
+      responses: { "200": { description: Agent list } }
+  /agents/deploy:
+    post:
+      summary: Deploy agent; tags: [Agent Runtime]
+      requestBody: { content: { application/json: { schema: { type: object; properties: { name: { type: string }, type: { type: string }, model: { type: string } } } } } }
+      responses: { "201": { description: Deployed } }
+  /agents/{id}:
+    get:
+      summary: Get agent; tags: [Agent Runtime]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Agent } }
+    delete:
+      summary: Delete agent; tags: [Agent Runtime]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { "200": { description: Deleted } }
+
+  # ── Model Service ──────────────────────────────────────────────────
+  /models:
+    get:
+      summary: List models; tags: [Model Runtime]
+      responses: { "200": { description: Model list } }
+
+  # ── Workflow Service ───────────────────────────────────────────────
+  /workflows:
+    get:
+      summary: List workflows; tags: [Workflow Runtime]
+      responses: { "200": { description: Workflow list } }
+
+  # ── Prompt Service ─────────────────────────────────────────────────
+  /prompts:
+    get:
+      summary: List prompts; tags: [Prompt Runtime]
+      responses: { "200": { description: Prompt list } }
+
+  # ── Connector Hub ──────────────────────────────────────────────────
+  /connectors:
+    get:
+      summary: List connectors; tags: [Connectors]
+      responses: { "200": { description: Connector list } }
+  /connectors/discovery:
+    get:
+      summary: Discovery results; tags: [Connectors]
+      responses: { "200": { description: Results } }
+
+  # ── Data Layer ─────────────────────────────────────────────────────
+  /data/knowledge:
+    get:
+      summary: Knowledge base; tags: [Data Layer]
+      responses: { "200": { description: Knowledge entries } }
+  /data/telemetry:
+    get:
+      summary: Telemetry data; tags: [Data Layer]
+      parameters: [{ name: asset_id, in: query, schema: { type: string } }]
+      responses: { "200": { description: Telemetry } }
+  /data/models:
+    get:
+      summary: Model registry; tags: [Data Layer]
+      responses: { "200": { description: Models } }
+  /data/prompts:
+    get:
+      summary: Prompt library; tags: [Data Layer]
+      responses: { "200": { description: Prompts } }

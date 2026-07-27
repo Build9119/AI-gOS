@@ -1,0 +1,121 @@
+version: "3.9"
+
+x-logging: &default-logging
+  driver: "json-file"
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ai_gos; POSTGRES_USER: aigos; POSTGRES_PASSWORD: aigos_dev
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./services/inventory/migrations:/docker-entrypoint-initdb.d
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U aigos -d ai_gos"], interval: 5s, timeout: 5s, retries: 10 }
+    <<: *default-logging
+
+  redis:
+    image: redis:7-alpine; ports: ["6379:6379"]; volumes: [redis_data:/data]
+    <<: *default-logging
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24-alpine
+    ports: ["8123:8123", "9000:9000"]; volumes: [clickhouse_data:/var/lib/clickhouse]
+    ulimits: { nofile: { soft: 262144, hard: 262144 }}
+    <<: *default-logging
+
+  inventory:
+    build: { dockerfile: services/inventory/Dockerfile, context: . }
+    ports: ["8080:8080", "50051:50051"]
+    environment: [DATABASE_URL=postgres://aigos:aigos_dev@postgres:5432/ai_gos?sslmode=disable]
+    depends_on: { postgres: { condition: service_healthy } }
+    <<: *default-logging
+
+  discovery:
+    build: { dockerfile: services/discovery/Dockerfile, context: . }
+    ports: ["8081:8081", "50052:50052"]
+    <<: *default-logging
+
+  policy:
+    build: { dockerfile: services/policy/Dockerfile, context: . }
+    ports: ["8082:8082", "50053:50053"]
+    <<: *default-logging
+
+  audit:
+    build: { dockerfile: services/audit/Dockerfile, context: . }
+    ports: ["8083:8083", "50054:50054"]
+    depends_on: { postgres: { condition: service_healthy } }
+    <<: *default-logging
+
+  security:
+    build: { dockerfile: services/security-runtime/Dockerfile, context: . }
+    ports: ["8084:8084", "50055:50055"]
+    <<: *default-logging
+
+  agent:
+    build: { dockerfile: services/agent-runtime/Dockerfile, context: . }
+    ports: ["8085:8085", "50056:50056"]
+    <<: *default-logging
+
+  model:
+    build: { dockerfile: services/model-runtime/Dockerfile, context: . }
+    ports: ["8086:8086", "50057:50057"]
+    <<: *default-logging
+
+  workflow:
+    build: { dockerfile: services/workflow-runtime/Dockerfile, context: . }
+    ports: ["8087:8087", "50058:50058"]
+    <<: *default-logging
+
+  prompt:
+    build: { dockerfile: services/prompt-runtime/Dockerfile, context: . }
+    ports: ["8088:8088", "50059:50059"]
+    <<: *default-logging
+
+  connector:
+    build: { dockerfile: services/connector-hub/Dockerfile, context: . }
+    ports: ["8089:8089", "50060:50060"]
+    <<: *default-logging
+
+  data-layer:
+    build: { dockerfile: services/data-layer/Dockerfile, context: . }
+    ports: ["8090:8090", "50061:50061"]
+    depends_on: { postgres: { condition: service_healthy } }
+    <<: *default-logging
+
+  frontend:
+    build: { dockerfile: Dockerfile.frontend, context: . }
+    ports: ["3000:3000"]
+    environment: [NODE_ENV=production]
+    depends_on: [inventory, discovery, policy, audit, security, agent, model, workflow, prompt, connector, data-layer]
+    <<: *default-logging
+
+  prometheus:
+    image: prom/prometheus:v2.54; ports: ["9090:9090"]
+    volumes: [./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml, prometheus_data:/prometheus]
+    <<: *default-logging
+
+  grafana:
+    image: grafana/grafana:11.1; ports: ["3001:3000"]
+    environment: [GF_AUTH_ANONYMOUS_ENABLED=true, GF_AUTH_ANONYMOUS_ORG_ROLE=Admin]
+    volumes: [./infra/grafana/dashboards:/var/lib/grafana/dashboards, grafana_data:/var/lib/grafana]
+    <<: *default-logging
+
+  loki:
+    image: grafana/loki:3.1; ports: ["3100:3100"]
+    <<: *default-logging
+
+  tempo:
+    image: grafana/tempo:2.6; ports: ["3200:3200", "4317:4317"]
+    <<: *default-logging
+
+  gateway:
+    image: envoyproxy/envoy:v1.32-latest; ports: ["8085:8085"]
+    volumes: [./infra/envoy.yaml:/etc/envoy/envoy.yaml:ro]
+    depends_on: [inventory, discovery, policy, audit, security]
+    <<: *default-logging
+
+volumes:
+  postgres_data: redis_data: clickhouse_data: prometheus_data: grafana_data:

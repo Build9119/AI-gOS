@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/v1;pb";
+
+service PolicyService {
+  rpc Evaluate(EvaluateRequest) returns (EvaluateResponse);
+  rpc ListPolicies(ListPoliciesRequest) returns (ListPoliciesResponse);
+}
+
+message Policy {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string framework = 4;
+  string status = 5;
+  string severity = 6;
+  repeated string triggers = 7;
+  int32 affected_assets = 8;
+  string created_at = 9;
+}
+
+message EvaluateRequest {
+  string asset_id = 1;
+  string action = 2;
+  map<string, string> context = 3;
+}
+
+message EvaluateResponse {
+  bool allowed = 1;
+  repeated string matched_policies = 2;
+  string decision = 3;
+  string reason = 4;
+}
+
+message ListPoliciesRequest { int32 page = 1; int32 page_size = 2; }
+message ListPoliciesResponse { repeated Policy policies = 1; int32 total = 2; }

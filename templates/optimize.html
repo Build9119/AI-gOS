@@ -1,0 +1,620 @@
+{% extends "base.html" %}
+{% block title %}AI-GOS — Optimize Center{% endblock %}
+{% block page_title %}Optimize Center{% endblock %}
+{% block page_subtitle %}Cost, performance, and resource optimization across all AI systems{% endblock %}
+
+{% block content %}
+<style>
+    .opt-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255,255,255,0.06);
+        transition: all 0.4s ease;
+    }
+    .opt-card:hover {
+        border-color: rgba(0, 212, 255, 0.15);
+        box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+    }
+    .rec-card {
+        transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .rec-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(0, 212, 255, 0.2);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .opt-enter {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: optFadeIn 0.5s ease-out forwards;
+    }
+    @keyframes optFadeIn {
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .metric-delta-up { color: #10b981; }
+    .metric-delta-down { color: #ef4444; }
+    .effort-low { background: rgba(16,185,129,0.15); color: #10b981; border-color: rgba(16,185,129,0.3); }
+    .effort-medium { background: rgba(245,158,11,0.15); color: #f59e0b; border-color: rgba(245,158,11,0.3); }
+    .effort-high { background: rgba(239,68,68,0.15); color: #ef4444; border-color: rgba(239,68,68,0.3); }
+    .impact-high { background: rgba(0,212,255,0.15); color: #00d4ff; border-color: rgba(0,212,255,0.3); }
+    .impact-medium { background: rgba(124,58,237,0.15); color: #7c3aed; border-color: rgba(124,58,237,0.3); }
+    .bg-cost { background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,212,255,0.02)); }
+    .bg-perf { background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(124,58,237,0.02)); }
+    .bg-resource { background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(16,185,129,0.02)); }
+    .bg-quality { background: linear-gradient(135deg, rgba(245,158,11,0.1), rgba(245,158,11,0.02)); }
+</style>
+
+<div x-data="optimizeController()" x-init="initOptimize()" class="space-y-6">
+    {% set costs = costs %}
+    {% set perfs = performances %}
+    {% set res = resources %}
+    {% set recs = recommendations %}
+
+    {% set total_cost = costs|sum(attribute='monthly_cost')|round|int %}
+    {% set avg_latency = (perfs|sum(attribute='latency_p50') / perfs|length)|round(1) if perfs else 0 %}
+    {% set avg_accuracy = (perfs|sum(attribute='accuracy') / perfs|length)|round(1) if perfs else 0 %}
+    {% set total_tokens_m = (costs|sum(attribute='tokens_used') / 1000000)|round(1) %}
+    {% set avg_gpu = (res|sum(attribute='gpu_utilization') / res|length)|round(1) if res else 0 %}
+    {% set total_savings = recs|selectattr('status', 'in', ['pending', 'in-progress'])|sum(attribute='potential_savings')|round|int %}
+    {% set avg_hallucination = (perfs|sum(attribute='hallucination_rate') / perfs|length)|round(2) if perfs else 0 %}
+
+    <!-- Top KPI Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div class="opt-card rounded-xl p-4 opt-enter">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">Monthly Cost</p>
+            <p class="text-2xl font-bold text-white">${{ "{:,}".format(total_cost) }}</p>
+            <p class="text-[10px] text-emerald mt-1">↗ 12.3% vs last month</p>
+        </div>
+        <div class="opt-card rounded-xl p-4 opt-enter" style="animation-delay:0.05s">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">Avg Latency (p50)</p>
+            <p class="text-2xl font-bold text-neon-purple">{{ avg_latency }}ms</p>
+            <p class="text-[10px] text-emerald mt-1">↘ 8.1% improvement</p>
+        </div>
+        <div class="opt-card rounded-xl p-4 opt-enter" style="animation-delay:0.1s">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">Avg Accuracy</p>
+            <p class="text-2xl font-bold text-emerald">{{ avg_accuracy }}%</p>
+            <p class="text-[10px] {% if avg_accuracy > 90 %}text-emerald{% else %}text-amber-400{% endif %} mt-1">{{ '✓ Above threshold' if avg_accuracy > 90 else '⚠ Needs improvement' }}</p>
+        </div>
+        <div class="opt-card rounded-xl p-4 opt-enter" style="animation-delay:0.15s">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">Token Usage</p>
+            <p class="text-2xl font-bold text-electric">{{ total_tokens_m }}M</p>
+            <p class="text-[10px] text-gray-500 mt-1">{{ costs|sum(attribute='requests_count')|round|int }} requests</p>
+        </div>
+        <div class="opt-card rounded-xl p-4 opt-enter" style="animation-delay:0.2s">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">GPU Utilization</p>
+            <p class="text-2xl font-bold {% if avg_gpu > 70 %}text-emerald{% elif avg_gpu > 40 %}text-amber-400{% else %}text-red-400{% endif %}">{{ avg_gpu }}%</p>
+            <p class="text-[10px] text-gray-500 mt-1">{{ (res|sum(attribute='compute_hours'))|round|int }} hrs/month</p>
+        </div>
+        <div class="opt-card rounded-xl p-4 opt-enter" style="animation-delay:0.25s">
+            <p class="text-xs uppercase tracking-wider text-gray-400 font-medium mb-1">Potential Savings</p>
+            <p class="text-2xl font-bold text-emerald">${{ "{:,}".format(total_savings) }}</p>
+            <p class="text-[10px] text-gray-500 mt-1">{{ recs|selectattr('status', 'equalto', 'pending')|list|length }} opportunities</p>
+        </div>
+    </div>
+
+    <!-- Cost Trend & Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.1s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Cost Trend (12 Months)</h3>
+                <div class="flex items-center gap-3">
+                    <span class="flex items-center gap-1 text-xs text-electric"><span class="w-2 h-2 rounded-full bg-electric"></span> Total Cost</span>
+                </div>
+            </div>
+            <canvas id="costTrendChart" height="200"></canvas>
+        </div>
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.15s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Cost by Department</h3>
+                <span class="text-xs text-gray-400">Monthly</span>
+            </div>
+            <canvas id="costDeptChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Performance & Quality -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.15s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Latency by Model</h3>
+                <span class="text-xs text-gray-400">p50 / p95 / p99</span>
+            </div>
+            <canvas id="latencyChart" height="220"></canvas>
+        </div>
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.2s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Accuracy vs Hallucination</h3>
+                <span class="text-xs text-gray-400">By asset</span>
+            </div>
+            <canvas id="qualityChart" height="220"></canvas>
+        </div>
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.25s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Resource Efficiency</h3>
+                <span class="text-xs text-gray-400">GPU / Cost / Memory</span>
+            </div>
+            <canvas id="resourceEfficiencyChart" height="220"></canvas>
+        </div>
+    </div>
+
+    <!-- GPU & Token Analytics -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.2s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">GPU Utilization by Asset</h3>
+                <span class="text-xs text-gray-400">% used vs allocated</span>
+            </div>
+            <canvas id="gpuChart" height="200"></canvas>
+        </div>
+        <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.25s">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Cost Efficiency Score</h3>
+                <span class="text-xs text-gray-400">Higher is better</span>
+            </div>
+            <canvas id="efficiencyChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Model Performance Table -->
+    <div class="opt-card rounded-2xl p-5 opt-enter" style="animation-delay:0.3s">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-white">Model Performance Overview</h3>
+            <span class="text-xs text-gray-400">{{ perfs|length }} models</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-[10px] uppercase tracking-wider text-gray-500 border-b border-white/5">
+                        <th class="text-left py-2 pr-4 font-medium">Asset</th>
+                        <th class="text-left py-2 pr-4 font-medium">Model Type</th>
+                        <th class="text-right py-2 pr-4 font-medium">Latency p50</th>
+                        <th class="text-right py-2 pr-4 font-medium">p95</th>
+                        <th class="text-right py-2 pr-4 font-medium">Accuracy</th>
+                        <th class="text-right py-2 pr-4 font-medium">Hallucination</th>
+                        <th class="text-right py-2 pr-4 font-medium">Throughput</th>
+                        <th class="text-right py-2 pr-4 font-medium">Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in perfs[:12] %}
+                    <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                        <td class="py-2.5 pr-4 text-white font-medium">{{ p.asset_name[:20] }}</td>
+                        <td class="py-2.5 pr-4 text-gray-400 text-[11px]">{{ p.model_type }}</td>
+                        <td class="py-2.5 pr-4 text-right text-gray-300">{{ p.latency_p50 }}ms</td>
+                        <td class="py-2.5 pr-4 text-right text-gray-400">{{ p.latency_p95 }}ms</td>
+                        <td class="py-2.5 pr-4 text-right {% if p.accuracy > 90 %}text-emerald{% elif p.accuracy > 80 %}text-amber-400{% else %}text-red-400{% endif %}">{{ p.accuracy }}%</td>
+                        <td class="py-2.5 pr-4 text-right {% if p.hallucination_rate < 2 %}text-emerald{% elif p.hallucination_rate < 5 %}text-amber-400{% else %}text-red-400{% endif %}">{{ p.hallucination_rate }}%</td>
+                        <td class="py-2.5 pr-4 text-right text-gray-300">{{ p.throughput }}/s</td>
+                        <td class="py-2.5 pr-4 text-right">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium
+                                {% if p.score > 85 %}bg-emerald/10 text-emerald border border-emerald/20
+                                {% elif p.score > 70 %}bg-electric/10 text-electric border border-electric/20
+                                {% elif p.score > 55 %}bg-amber-500/10 text-amber-400 border border-amber-500/20
+                                {% else %}bg-red-500/10 text-red-400 border border-red-500/20{% endif %}">
+                                {{ p.score }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Optimization Recommendations -->
+    <div class="opt-enter" style="animation-delay:0.35s">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-semibold text-white">Optimization Recommendations</h3>
+            <span class="text-xs text-gray-500">{{ recs|length }} recommendations</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for rec in recs[:9] %}
+            <div class="rec-card opt-card rounded-xl p-4
+                {% if rec.category == 'cost' %}bg-cost{% elif rec.category == 'performance' or rec.category == 'latency' %}bg-perf{% elif rec.category == 'quality' %}bg-quality{% else %}bg-resource{% endif %}
+                border-l-2 {% if rec.impact == 'high' %}border-l-electric{% else %}border-l-neon-purple{% endif %}">
+                <div class="flex items-start justify-between mb-2">
+                    <div>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full border
+                            {% if rec.category == 'cost' %}border-electric/30 text-electric bg-electric/5
+                            {% elif rec.category == 'performance' or rec.category == 'latency' %}border-neon-purple/30 text-neon-purple bg-neon-purple/5
+                            {% elif rec.category == 'quality' %}border-amber-500/30 text-amber-400 bg-amber-500/5
+                            {% else %}border-emerald/30 text-emerald bg-emerald/5{% endif %}">
+                            {{ rec.category }}
+                        </span>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full border
+                        {% if rec.status == 'pending' %}border-gray-500/30 text-gray-400
+                        {% elif rec.status == 'in-progress' %}border-amber-500/30 text-amber-400
+                        {% elif rec.status == 'implemented' %}border-emerald/30 text-emerald
+                        {% else %}border-red-500/30 text-red-400{% endif %}">
+                        {{ rec.status }}
+                    </span>
+                </div>
+                <h4 class="text-sm font-medium text-white mb-1">{{ rec.title }}</h4>
+                <p class="text-xs text-gray-400 mb-3">{{ rec.description }}</p>
+                <div class="flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] px-2 py-0.5 rounded-full border
+                            {% if rec.effort == 'low' %}effort-low
+                            {% elif rec.effort == 'medium' %}effort-medium
+                            {% else %}effort-high{% endif %}">
+                            {{ rec.effort }}
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full border
+                            {% if rec.impact == 'high' %}impact-high{% else %}impact-medium{% endif %}">
+                            {{ rec.impact }} impact
+                        </span>
+                    </div>
+                    {% if rec.potential_savings > 0 %}
+                    <span class="text-emerald font-medium">+${{ "%.0f"|format(rec.potential_savings) }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Trend Charts (Accuracy + Hallucination over time) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 opt-enter" style="animation-delay:0.4s">
+        <div class="opt-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Accuracy Trend</h3>
+                <span class="text-xs text-gray-400">12-month trajectory</span>
+            </div>
+            <canvas id="accuracyTrendChart" height="180"></canvas>
+        </div>
+        <div class="opt-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Hallucination Rate Trend</h3>
+                <span class="text-xs text-gray-400">Declining trend</span>
+            </div>
+            <canvas id="hallucinationTrendChart" height="180"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    function optimizeController() {
+        return {
+            initOptimize() {
+                this.initCharts();
+            },
+
+            initCharts() {
+                const isDark = true;
+                const textColor = '#94a3b8';
+                const gridColor = 'rgba(255,255,255,0.05)';
+                const trendData = {{ monthly_trend|tojson|safe }};
+                const costsData = {{ costs_json|tojson|safe }};
+                const perfsData = {{ performances_json|tojson|safe }};
+                const resourcesData = {{ resources_json|tojson|safe }};
+
+                // ── Cost Trend ──
+                const costCtx = document.getElementById('costTrendChart');
+                if (costCtx && trendData.length) {
+                    new Chart(costCtx, {
+                        type: 'line',
+                        data: {
+                            labels: trendData.map(d => d.month),
+                            datasets: [{
+                                label: 'Total Cost',
+                                data: trendData.map(d => d.total_cost),
+                                borderColor: '#00d4ff',
+                                backgroundColor: 'rgba(0,212,255,0.08)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 2,
+                                pointHoverRadius: 5,
+                                borderWidth: 2,
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(10,14,26,0.9)',
+                                    borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                                    padding: 12, cornerRadius: 12,
+                                    callbacks: {
+                                        label: (ctx) => `$${ctx.raw.toLocaleString()}`,
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 }, callback: v => '$' + v } },
+                            }
+                        }
+                    });
+                }
+
+                // ── Cost by Department ──
+                const deptCtx = document.getElementById('costDeptChart');
+                if (deptCtx && costsData.length) {
+                    const deptMap = {};
+                    costsData.forEach(c => {
+                        deptMap[c.department] = (deptMap[c.department] || 0) + c.monthly_cost;
+                    });
+                    const depts = Object.keys(deptMap);
+                    const deptCosts = Object.values(deptMap);
+                    const colors = depts.map((_, i) => `hsl(${180 + i * 30}, 70%, 50%)`);
+
+                    new Chart(deptCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: depts,
+                            datasets: [{
+                                label: 'Monthly Cost',
+                                data: deptCosts,
+                                backgroundColor: colors.map(c => c.replace('50%', '30%')),
+                                borderColor: colors,
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                barThickness: 24,
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(10,14,26,0.9)',
+                                    borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                                    padding: 12, cornerRadius: 12,
+                                    callbacks: { label: (ctx) => `$${ctx.raw.toLocaleString()}` }
+                                }
+                            },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: textColor, font: { size: 9 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 }, callback: v => '$' + v } },
+                            }
+                        }
+                    });
+                }
+
+                // ── Latency Chart ──
+                const latCtx = document.getElementById('latencyChart');
+                if (latCtx && perfsData.length) {
+                    const labels = perfsData.slice(0, 8).map(p => p.asset_name.substring(0, 12));
+                    new Chart(latCtx, {
+                        type: 'bar',
+                        data: {
+                            labels,
+                            datasets: [
+                                { label: 'p50', data: perfsData.slice(0, 8).map(p => p.latency_p50),
+                                  backgroundColor: 'rgba(0,212,255,0.5)', borderColor: '#00d4ff', borderWidth: 1, borderRadius: 2, barThickness: 8 },
+                                { label: 'p95', data: perfsData.slice(0, 8).map(p => p.latency_p95),
+                                  backgroundColor: 'rgba(124,58,237,0.5)', borderColor: '#7c3aed', borderWidth: 1, borderRadius: 2, barThickness: 8 },
+                                { label: 'p99', data: perfsData.slice(0, 8).map(p => p.latency_p99),
+                                  backgroundColor: 'rgba(245,158,11,0.5)', borderColor: '#f59e0b', borderWidth: 1, borderRadius: 2, barThickness: 8 },
+                            ]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { labels: { color: textColor, font: { size: 9 }, boxWidth: 8, padding: 8 } },
+                                tooltip: { backgroundColor: 'rgba(10,14,26,0.9)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, padding: 12, cornerRadius: 12 },
+                            },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: textColor, font: { size: 8 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 } } },
+                            }
+                        }
+                    });
+                }
+
+                // ── Quality Chart (Accuracy vs Hallucination) ──
+                const qualCtx = document.getElementById('qualityChart');
+                if (qualCtx && perfsData.length) {
+                    const labels = perfsData.slice(0, 8).map(p => p.asset_name.substring(0, 10));
+                    new Chart(qualCtx, {
+                        type: 'radar',
+                        data: {
+                            labels: ['Accuracy', 'Latency', 'Throughput', 'Cost Efficiency', 'Uptime', 'Response Quality'],
+                            datasets: [
+                                {
+                                    label: 'Avg Performance',
+                                    data: [avgScore(perfsData, 'accuracy', 0, 100), inverseScore(perfsData, 'latency_p50', 0, 2000),
+                                            normalizeScore(perfsData, 'throughput', 0, 5000), avgScore(resourcesData, 'cost_efficiency', 0, 1) * 100,
+                                            92, 88],
+                                    borderColor: '#00d4ff',
+                                    backgroundColor: 'rgba(0,212,255,0.1)',
+                                    borderWidth: 2,
+                                    pointBackgroundColor: '#00d4ff',
+                                    pointRadius: 3,
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { labels: { color: textColor, font: { size: 9 } } },
+                            },
+                            scales: {
+                                r: {
+                                    grid: { color: gridColor },
+                                    angleLines: { color: gridColor },
+                                    pointLabels: { color: textColor, font: { size: 9 } },
+                                    ticks: { display: false },
+                                    min: 0, max: 100,
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // ── GPU Chart ──
+                const gpuCtx = document.getElementById('gpuChart');
+                if (gpuCtx && resourcesData.length) {
+                    const labels = resourcesData.slice(0, 10).map(r => r.asset_name.substring(0, 12));
+                    new Chart(gpuCtx, {
+                        type: 'bar',
+                        data: {
+                            labels,
+                            datasets: [{
+                                label: 'GPU Utilization %',
+                                data: resourcesData.slice(0, 10).map(r => r.gpu_utilization),
+                                backgroundColor: resourcesData.slice(0, 10).map(r =>
+                                    r.gpu_utilization > 70 ? 'rgba(16,185,129,0.5)' :
+                                    r.gpu_utilization > 40 ? 'rgba(0,212,255,0.5)' :
+                                    'rgba(245,158,11,0.5)'
+                                ),
+                                borderColor: resourcesData.slice(0, 10).map(r =>
+                                    r.gpu_utilization > 70 ? '#10b981' :
+                                    r.gpu_utilization > 40 ? '#00d4ff' :
+                                    '#f59e0b'
+                                ),
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                barThickness: 16,
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(10,14,26,0.9)',
+                                    borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                                    padding: 12, cornerRadius: 12,
+                                    callbacks: { label: (ctx) => `${ctx.raw}% utilized` }
+                                }
+                            },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: textColor, font: { size: 8 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 }, max: 100 } },
+                            }
+                        }
+                    });
+                }
+
+                // ── Cost Efficiency Chart ──
+                const effCtx = document.getElementById('efficiencyChart');
+                if (effCtx && resourcesData.length) {
+                    const labels = resourcesData.slice(0, 10).map(r => r.asset_name.substring(0, 12));
+                    new Chart(effCtx, {
+                        type: 'bar',
+                        data: {
+                            labels,
+                            datasets: [{
+                                label: 'Cost Efficiency',
+                                data: resourcesData.slice(0, 10).map(r => +(r.cost_efficiency * 100).toFixed(1)),
+                                backgroundColor: resourcesData.slice(0, 10).map(r =>
+                                    r.cost_efficiency > 0.7 ? 'rgba(16,185,129,0.5)' :
+                                    r.cost_efficiency > 0.4 ? 'rgba(0,212,255,0.5)' :
+                                    'rgba(239,68,68,0.5)'
+                                ),
+                                borderColor: resourcesData.slice(0, 10).map(r =>
+                                    r.cost_efficiency > 0.7 ? '#10b981' :
+                                    r.cost_efficiency > 0.4 ? '#00d4ff' :
+                                    '#ef4444'
+                                ),
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                barThickness: 16,
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(10,14,26,0.9)',
+                                    borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+                                    padding: 12, cornerRadius: 12,
+                                    callbacks: { label: (ctx) => `${ctx.raw}% efficient` }
+                                }
+                            },
+                            scales: {
+                                x: { grid: { display: false }, ticks: { color: textColor, font: { size: 8 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 }, max: 100 } },
+                            }
+                        }
+                    });
+                }
+
+                // ── Accuracy Trend ──
+                const accTrendCtx = document.getElementById('accuracyTrendChart');
+                if (accTrendCtx && trendData.length) {
+                    new Chart(accTrendCtx, {
+                        type: 'line',
+                        data: {
+                            labels: trendData.map(d => d.month),
+                            datasets: [{
+                                label: 'Accuracy',
+                                data: trendData.map(d => d.avg_accuracy),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16,185,129,0.08)',
+                                fill: true, tension: 0.4,
+                                pointRadius: 2, pointHoverRadius: 5,
+                                borderWidth: 2,
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { backgroundColor: 'rgba(10,14,26,0.9)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, padding: 12, cornerRadius: 12 },
+                            },
+                            scales: {
+                                x: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 }, min: 80, max: 100 } },
+                            }
+                        }
+                    });
+                }
+
+                // ── Hallucination Trend ──
+                const halTrendCtx = document.getElementById('hallucinationTrendChart');
+                if (halTrendCtx && trendData.length) {
+                    new Chart(halTrendCtx, {
+                        type: 'line',
+                        data: {
+                            labels: trendData.map(d => d.month),
+                            datasets: [{
+                                label: 'Hallucination Rate',
+                                data: trendData.map(d => d.avg_hallucination),
+                                borderColor: '#f59e0b',
+                                backgroundColor: 'rgba(245,158,11,0.08)',
+                                fill: true, tension: 0.4,
+                                pointRadius: 2, pointHoverRadius: 5,
+                                borderWidth: 2,
+                            }]
+                        },
+                        options: {
+                            responsive: true, maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: { backgroundColor: 'rgba(10,14,26,0.9)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, padding: 12, cornerRadius: 12 },
+                            },
+                            scales: {
+                                x: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 } } },
+                                y: { grid: { color: gridColor, drawBorder: false }, ticks: { color: textColor, font: { size: 9 }, min: 0 } },
+                            }
+                        }
+                    });
+                }
+            },
+        };
+    }
+
+    // Helper functions for charting
+    function avgScore(data, key, min, max) {
+        if (!data.length) return 50;
+        const avg = data.reduce((s, d) => s + d[key], 0) / data.length;
+        return Math.round(((avg - min) / (max - min)) * 100);
+    }
+    function inverseScore(data, key, min, max) {
+        if (!data.length) return 50;
+        const avg = data.reduce((s, d) => s + d[key], 0) / data.length;
+        return Math.round(100 - ((avg - min) / (max - min)) * 100);
+    }
+    function normalizeScore(data, key, min, max) {
+        if (!data.length) return 50;
+        const avg = data.reduce((s, d) => s + d[key], 0) / data.length;
+        return Math.round(((avg - min) / (max - min)) * 100);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>
+        // Prevent flash — set dark mode before paint
+        (function() {
+            const stored = localStorage.getItem('ai-gos-theme');
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (stored === 'dark' || (!stored && prefersDark)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
+    <title>{% block title %}AI-GOS — AI Governance Operating System{% endblock %}</title>
+    <meta name="description" content="The World's First AI Governance Operating System">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    <style>
+        /* Tailwind config via CDN */
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        midnight: {
+                            50: '#e6e8ed',
+                            100: '#b3b7c7',
+                            200: '#8086a1',
+                            300: '#4d557b',
+                            400: '#262f5c',
+                            500: '#0a0e1a',
+                            600: '#080b14',
+                            700: '#05070e',
+                            800: '#030408',
+                            900: '#010204',
+                        },
+                        'deep-space': {
+                            50: '#e8eaf0',
+                            100: '#b8bfd0',
+                            200: '#8894b0',
+                            300: '#586990',
+                            400: '#2e3e70',
+                            500: '#0a1628',
+                            600: '#081220',
+                            700: '#050e18',
+                            800: '#030a10',
+                            900: '#010608',
+                        },
+                        cyan: {
+                            400: '#22d3ee',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                        },
+                        electric: {
+                            DEFAULT: '#00d4ff',
+                            light: '#33ddff',
+                            dark: '#00a8cc',
+                            glow: '#00d4ff80',
+                        },
+                        emerald: {
+                            DEFAULT: '#10b981',
+                        },
+                        neon: {
+                            blue: '#0066ff',
+                            purple: '#7c3aed',
+                        },
+                    },
+                    backdropBlur: {
+                        xs: '2px',
+                    },
+                    boxShadow: {
+                        'glass': '0 8px 32px rgba(0, 0, 0, 0.3)',
+                        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.2)',
+                        'glow': '0 0 20px rgba(0, 212, 255, 0.15)',
+                        'glow-lg': '0 0 40px rgba(0, 212, 255, 0.1)',
+                        'card': '0 2px 8px rgba(0, 0, 0, 0.2)',
+                        'elevated': '0 20px 60px rgba(0, 0, 0, 0.3)',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'float 6s ease-in-out 2s infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'shimmer': 'shimmer 2s linear infinite',
+                        'slide-up': 'slideUp 0.6s ease-out',
+                        'slide-down': 'slideDown 0.3s ease-out',
+                        'fade-in': 'fadeIn 0.5s ease-out',
+                        'scale-in': 'scaleIn 0.3s ease-out',
+                        'spin-slow': 'spin 8s linear infinite',
+                        'breath': 'breath 4s ease-in-out infinite',
+                        'pulse-ring': 'pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'drift': 'drift 20s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px rgba(0, 212, 255, 0.2)' },
+                            '100%': { boxShadow: '0 0 20px rgba(0, 212, 255, 0.4)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-200% 0' },
+                            '100%': { backgroundPosition: '200% 0' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        slideDown: {
+                            '0%': { transform: 'translateY(-10px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        scaleIn: {
+                            '0%': { transform: 'scale(0.95)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        breath: {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.05)' },
+                        },
+                        pulseRing: {
+                            '0%': { transform: 'scale(1)', opacity: '1' },
+                            '100%': { transform: 'scale(2)', opacity: '0' },
+                        },
+                        drift: {
+                            '0%': { transform: 'translateX(0%)' },
+                            '100%': { transform: 'translateX(-50%)' },
+                        },
+                    },
+                },
+            },
+        }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-midnight-500 text-gray-100 font-sans antialiased min-h-screen overflow-x-hidden">
+    <!-- Animated background gradient orbs -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-40 -right-40 w-96 h-96 bg-electric/5 rounded-full blur-3xl animate-pulse-slow"></div>
+        <div class="absolute -bottom-40 -left-40 w-80 h-80 bg-neon-purple/5 rounded-full blur-3xl animate-pulse-slow" style="animation-delay: 2s;"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-electric/[0.02] rounded-full blur-3xl"></div>
+    </div>
+
+    {% if current_page != 'landing' %}
+    <!-- App Layout with Sidebar -->
+    <div x-data="appLayout()" class="relative z-10 flex min-h-screen">
+        <!-- Sidebar -->
+        <aside
+            x-ref="sidebar"
+            :class="sidebarOpen ? 'w-64' : 'w-20'"
+            class="fixed left-0 top-0 h-full z-40 transition-all duration-300 ease-in-out"
+            @mouseenter="sidebarOpen = true"
+            @mouseleave="sidebarOpen = false"
+        >
+            <div class="relative h-full backdrop-blur-xl bg-deep-space-500/80 border-r border-white/5 shadow-glass flex flex-col">
+                <!-- Logo -->
+                <div class="flex items-center h-16 px-4 border-b border-white/5">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="relative flex-shrink-0">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-electric to-neon-purple flex items-center justify-center">
+                                <span class="text-white font-bold text-lg">G</span>
+                            </div>
+                            <div class="absolute -inset-1 rounded-xl bg-gradient-to-br from-electric/30 to-neon-purple/30 blur-sm -z-10"></div>
+                        </div>
+                        <div x-show="sidebarOpen" x-cloak x-transition:enter="transition duration-200" class="overflow-hidden">
+                            <p class="text-sm font-semibold text-white whitespace-nowrap">AI-GOS</p>
+                            <p class="text-[10px] text-gray-400 whitespace-nowrap">Governance OS</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="flex-1 py-4 px-3 space-y-1 overflow-y-auto scrollbar-thin">
+                    {% set nav_items = [
+                        ('dashboard', 'Governance', '/dashboard', 'M12 21V7.5l-6 3.75L12 21z'),
+                        ('assets', 'AI Assets', '/assets', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'),
+                        ('agents', 'Agents', '/agents', 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z'),
+                        ('policies', 'Policies', '/policies', 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'),
+                        ('risks', 'Risk Center', '/risks', 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z'),
+                        ('compliance', 'Compliance', '/compliance', 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'),
+                        ('security', 'Security', '/security', 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z'),
+                        ('optimize', 'Optimize', '/optimize', 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z'),
+                    ] %}
+
+                    {% for id, label, url, path in nav_items %}
+                    <a href="{{ url }}"
+                       class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group relative
+                              {% if current_page == id %}bg-electric/10 text-electric shadow-glow{% else %}text-gray-400 hover:text-white hover:bg-white/5{% endif %}"
+                       x-data="{ hover: false }"
+                       @mouseenter="hover = true" @mouseleave="hover = false">
+                        <div class="relative flex-shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="{{ path }}"/>
+                            </svg>
+                            {% if current_page == id %}
+                            <span class="absolute -inset-1 bg-electric/20 rounded-full blur-sm"></span>
+                            {% endif %}
+                        </div>
+                        <span x-show="sidebarOpen" x-cloak x-transition:enter="transition duration-200"
+                              class="text-sm font-medium whitespace-nowrap">{{ label }}</span>
+                        {% if current_page == id %}
+                        <span x-show="sidebarOpen" x-cloak
+                              class="ml-auto w-1.5 h-1.5 rounded-full bg-electric animate-pulse"></span>
+                        {% endif %}
+                        <!-- Tooltip when collapsed -->
+                        <div x-show="!sidebarOpen" x-cloak
+                             class="absolute left-full ml-2 px-2.5 py-1.5 bg-deep-space-600 text-white text-xs rounded-lg border border-white/10 backdrop-blur-xl shadow-glass whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-50">
+                            {{ label }}
+                        </div>
+                    </a>
+                    {% endfor %}
+
+                    <!-- Divider -->
+                    <div class="pt-4 mt-4 border-t border-white/5">
+                        <p x-show="sidebarOpen" x-cloak class="px-3 text-[10px] uppercase tracking-widest text-gray-500 mb-2">Workspace</p>
+                        <a href="/copilot"
+                           class="flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group
+                                  {% if current_page == 'copilot' %}bg-neon-purple/10 text-neon-purple shadow-glow{% else %}text-gray-400 hover:text-white hover:bg-white/5{% endif %}">
+                            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z"/>
+                            </svg>
+                            <span x-show="sidebarOpen" x-cloak class="text-sm font-medium whitespace-nowrap">AI Copilot</span>
+                        </a>
+                    </div>
+                </nav>
+
+                <!-- User footer -->
+                <div class="p-4 border-t border-white/5">
+                    <div class="flex items-center gap-3 px-2">
+                        <div class="relative flex-shrink-0">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-electric to-neon-purple flex items-center justify-center text-white text-xs font-bold">
+                                EX
+                            </div>
+                            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-deep-space-500"></span>
+                        </div>
+                        <div x-show="sidebarOpen" x-cloak class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-white truncate">Executive</p>
+                            <p class="text-xs text-gray-400 truncate">Admin</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content area -->
+        <div :class="sidebarOpen ? 'ml-64' : 'ml-20'" class="flex-1 transition-all duration-300 ease-in-out min-w-0">
+            <!-- Top Bar -->
+            <header class="sticky top-0 z-30 backdrop-blur-xl bg-midnight-500/70 border-b border-white/5">
+                <div class="flex items-center justify-between h-16 px-6">
+                    <!-- Left: Page title / breadcrumb -->
+                    <div>
+                        <h1 class="text-lg font-semibold text-white">{% block page_title %}Executive Dashboard{% endblock %}</h1>
+                        <p class="text-xs text-gray-400">{% block page_subtitle %}Real-time AI governance overview{% endblock %}</p>
+                    </div>
+
+                    <!-- Right: Actions -->
+                    <div class="flex items-center gap-4">
+                        <!-- Search -->
+                        <button @click="openCommandPalette = true"
+                                class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-gray-400 text-sm hover:bg-white/10 hover:text-white transition-all duration-200">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                            <span class="hidden sm:inline">Search governance...</span>
+                            <kbd class="hidden md:inline-flex text-[10px] px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono">⌘K</kbd>
+                        </button>
+
+                        <!-- Notifications -->
+                        <button class="relative p-2 rounded-lg hover:bg-white/5 transition-all duration-200 group" @click="showNotifications = !showNotifications">
+                            <svg class="w-5 h-5 text-gray-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/>
+                            </svg>
+                            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                        </button>
+
+                        <!-- Dark/Light Mode Toggle -->
+                        <button @click="toggleTheme()"
+                                class="p-2 rounded-lg hover:bg-white/5 transition-all duration-200 group relative"
+                                :title="darkMode ? 'Switch to light mode' : 'Switch to dark mode'">
+                            <!-- Sun icon (shown in dark mode) -->
+                            <svg x-show="darkMode" x-cloak
+                                 class="w-5 h-5 text-amber-400 group-hover:text-amber-300 transition-colors"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/>
+                            </svg>
+                            <!-- Moon icon (shown in light mode) -->
+                            <svg x-show="!darkMode" x-cloak
+                                 class="w-5 h-5 text-gray-400 group-hover:text-white transition-colors"
+                                 fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
+                            </svg>
+                        </button>
+
+                        <!-- AI Copilot Trigger -->
+                        <a href="/copilot"
+                           class="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-electric/20 to-neon-purple/20 border border-electric/30 text-electric text-sm font-medium hover:from-electric/30 hover:to-neon-purple/30 hover:shadow-glow transition-all duration-300 magnetic-btn">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-electric opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-electric"></span>
+                            </span>
+                            AI Copilot
+                        </a>
+
+                        <!-- Avatar -->
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-electric to-neon-purple flex items-center justify-center text-white text-xs font-bold cursor-pointer hover:shadow-glow transition-all duration-300">
+                            EX
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="p-6">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Command Palette -->
+    <div x-show="openCommandPalette" x-cloak
+         class="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]"
+         @click.self="openCommandPalette = false"
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-xl mx-4"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100"
+             x-transition:leave-end="opacity-0 scale-95">
+            <div class="bg-deep-space-500/90 backdrop-blur-xl border border-white/10 rounded-2xl shadow-elevated overflow-hidden">
+                <div class="relative">
+                    <svg class="absolute left-4 top-4 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" x-ref="commandInput" x-model="commandQuery"
+                           class="w-full pl-12 pr-4 py-4 bg-transparent text-white placeholder-gray-400 border-b border-white/5 focus:outline-none text-lg"
+                           placeholder="Search pages, assets, policies..." @keydown.escape.window="openCommandPalette = false" @keydown.enter="navigateCommand()">
+                </div>
+                <div class="p-2 max-h-64 overflow-y-auto">
+                    <template x-for="item in filteredCommands" :key="item.name">
+                        <a :href="item.url" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/5 transition-all duration-200 cursor-pointer"
+                           @click="openCommandPalette = false">
+                            <span class="text-gray-400" x-html="item.icon"></span>
+                            <div>
+                                <p class="text-sm text-white font-medium" x-text="item.name"></p>
+                                <p class="text-xs text-gray-400" x-text="item.description"></p>
+                            </div>
+                        </a>
+                    </template>
+                    <p x-show="filteredCommands.length === 0" class="text-center text-gray-500 py-4 text-sm">No results found</p>
+                </div>
+                <div class="flex items-center gap-4 px-4 py-2 border-t border-white/5 bg-white/[0.02]">
+                    <span class="text-[10px] text-gray-500 flex items-center gap-1"><kbd class="px-1 py-0.5 rounded bg-white/5 border border-white/10">↵</kbd> navigate</span>
+                    <span class="text-[10px] text-gray-500 flex items-center gap-1"><kbd class="px-1 py-0.5 rounded bg-white/5 border border-white/10">esc</kbd> close</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Landing page (no sidebar) -->
+    {% block landing_content %}{% endblock %}
+    {% endif %}
+
+    <script src="/static/js/app.js"></script>
+    {% block extra_scripts %}{% endblock %}
+    <script>
+        // Keyboard shortcut: Cmd+K to open command palette
+        document.addEventListener('keydown', function(e) {
+            if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+                e.preventDefault();
+                document.dispatchEvent(new CustomEvent('toggle-command-palette'));
+            }
+        });
+
+        // Magnetic button effect
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+            btn.addEventListener('mousemove', function(e) {
+                const rect = this.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                this.style.transform = `translate(${x * 0.3}px, ${y * 0.3}px)`;
+            });
+            btn.addEventListener('mouseleave', function() {
+                this.style.transform = '';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/ai-gos/v1;pb";
+
+service WorkflowRuntime {
+  rpc TriggerWorkflow(TriggerWorkflowRequest) returns (TriggerWorkflowResponse);
+  rpc ListWorkflows(ListWorkflowsRequest) returns (ListWorkflowsResponse);
+  rpc GetWorkflow(GetWorkflowRequest) returns (Workflow);
+  rpc HealthCheck(WorkflowHealthCheckRequest) returns (WorkflowHealthCheckResponse);
+}
+
+message WorkflowStep {
+  string name = 1;
+  string type = 2;
+  int32 order = 3;
+  map<string, string> config = 4;
+}
+
+message Workflow {
+  string id = 1;
+  string name = 2;
+  string status = 3;
+  string trigger_type = 4;
+  repeated WorkflowStep steps = 5;
+  string last_run = 6;
+  int64 duration_ms = 7;
+  string created_at = 8;
+}
+
+message TriggerWorkflowRequest {
+  string workflow_id = 1;
+  map<string, string> params = 2;
+}
+
+message TriggerWorkflowResponse {
+  string run_id = 1;
+  string status = 2;
+  string message = 3;
+}
+
+message ListWorkflowsRequest {}
+message ListWorkflowsResponse {
+  repeated Workflow workflows = 1;
+  int32 total = 2;
+}
+
+message GetWorkflowRequest { string id = 1; }
+
+message WorkflowHealthCheckRequest {}
+message WorkflowHealthCheckResponse {
+  string status = 1;
+  string service = 2;
+  int32 workflow_count = 3;
+}

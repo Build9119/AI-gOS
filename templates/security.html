@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}AI-GOS — AI Security Center{% endblock %}
+{% block page_title %}AI Security Center{% endblock %}
+{% block page_subtitle %}Real-time threat detection, prompt injection monitoring, and incident response{% endblock %}
+
+{% block content %}
+<style>
+    .alert-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255,255,255,0.06);
+        transition: all 0.4s ease;
+    }
+    .alert-card:hover {
+        transform: translateX(4px);
+    }
+    .alert-critical { border-left: 3px solid #ef4444; }
+    .alert-high { border-left: 3px solid #f59e0b; }
+    .alert-medium { border-left: 3px solid #00d4ff; }
+    .alert-low { border-left: 3px solid #10b981; }
+    .security-badge {
+        background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(124,58,237,0.1));
+        border: 1px solid rgba(0,212,255,0.15);
+    }
+    .scan-line {
+        background: linear-gradient(90deg, transparent, rgba(0,212,255,0.05), transparent);
+        height: 1px;
+        animation: scanAcross 3s linear infinite;
+    }
+    @keyframes scanAcross {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+</style>
+
+<div x-data="securityController()" x-init="initSecurity()" class="space-y-6">
+    <!-- Security Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="security-badge rounded-xl p-4">
+            <p class="text-xs text-gray-400 mb-1">Total Incidents</p>
+            <p class="text-2xl font-bold text-white">{{ incidents|length }}</p>
+        </div>
+        <div class="rounded-xl bg-red-500/5 border border-red-500/10 p-4">
+            <p class="text-xs text-gray-400 mb-1">Critical</p>
+            <p class="text-2xl font-bold text-red-400">{{ incidents|selectattr('severity', 'equalto', 'critical')|list|length }}</p>
+        </div>
+        <div class="rounded-xl bg-amber-500/5 border border-amber-500/10 p-4">
+            <p class="text-xs text-gray-400 mb-1">Open</p>
+            <p class="text-2xl font-bold text-amber-400">{{ incidents|selectattr('status', 'equalto', 'open')|list|length }}</p>
+        </div>
+        <div class="rounded-xl bg-emerald-500/5 border border-emerald-500/10 p-4">
+            <p class="text-xs text-gray-400 mb-1">Resolved</p>
+            <p class="text-2xl font-bold text-emerald">{{ incidents|selectattr('status', 'equalto', 'resolved')|list|length }}</p>
+        </div>
+    </div>
+
+    <!-- Incident Type Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="rounded-2xl bg-white/[0.02] border border-white/5 p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">Incidents by Type</h3>
+            <canvas id="incidentTypeChart" height="180"></canvas>
+        </div>
+        <div class="rounded-2xl bg-white/[0.02] border border-white/5 p-5 relative overflow-hidden">
+            <div class="scan-line absolute top-0 left-0 right-0"></div>
+            <h3 class="text-sm font-semibold text-white mb-4">Threat Intelligence</h3>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between p-3 rounded-xl bg-red-500/5 border border-red-500/10">
+                    <div>
+                        <p class="text-sm font-medium text-red-400">Prompt Injection Attempts</p>
+                        <p class="text-xs text-gray-500">Blocked: {{ incidents|selectattr('type', 'equalto', 'Prompt Injection')|list|length }}</p>
+                    </div>
+                    <span class="text-lg font-bold text-red-400">{{ incidents|selectattr('type', 'equalto', 'Prompt Injection')|list|length * 3 + 12 }}</span>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-xl bg-amber-500/5 border border-amber-500/10">
+                    <div>
+                        <p class="text-sm font-medium text-amber-400">Data Leakage Events</p>
+                        <p class="text-xs text-gray-500">Detected: {{ incidents|selectattr('type', 'equalto', 'Data Leakage')|list|length }}</p>
+                    </div>
+                    <span class="text-lg font-bold text-amber-400">{{ incidents|selectattr('type', 'equalto', 'Data Leakage')|list|length * 2 + 5 }}</span>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-xl bg-electric/5 border border-electric/10">
+                    <div>
+                        <p class="text-sm font-medium text-electric">Jailbreak Attempts</p>
+                        <p class="text-xs text-gray-500">Blocked: {{ incidents|selectattr('type', 'equalto', 'Jailbreak')|list|length }}</p>
+                    </div>
+                    <span class="text-lg font-bold text-electric">{{ incidents|selectattr('type', 'equalto', 'Jailbreak')|list|length * 2 + 8 }}</span>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-xl bg-neon-purple/5 border border-neon-purple/10">
+                    <div>
+                        <p class="text-sm font-medium text-neon-purple">Model Extraction</p>
+                        <p class="text-xs text-gray-500">Attempts: {{ incidents|selectattr('type', 'equalto', 'Model Extraction')|list|length }}</p>
+                    </div>
+                    <span class="text-lg font-bold text-neon-purple">{{ incidents|selectattr('type', 'equalto', 'Model Extraction')|list|length + 3 }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Alerts List -->
+    <div class="space-y-2">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-semibold text-white">Security Incidents</h3>
+            <span class="text-[10px] text-gray-500 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-400 animate-pulse"></span>
+                {{ incidents|selectattr('status', 'in', ['open', 'investigating'])|list|length }} active
+            </span>
+        </div>
+        {% for incident in incidents[:10] %}
+        <div class="alert-card rounded-xl p-4 alert-{{ incident.severity }}">
+            <div class="flex items-start justify-between">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-1">
+                        <h4 class="text-sm font-medium text-white">{{ incident.title }}</h4>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full border
+                            {% if incident.severity == 'critical' %}border-red-500/30 text-red-400 bg-red-500/10
+                            {% elif incident.severity == 'high' %}border-amber-500/30 text-amber-400 bg-amber-500/10
+                            {% elif incident.severity == 'medium' %}border-electric/30 text-electric bg-electric/10
+                            {% else %}border-emerald/30 text-emerald bg-emerald/10{% endif %}">
+                            {{ incident.severity }}
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full border
+                            {% if incident.status == 'open' %}border-red-500/30 text-red-400 bg-red-500/10
+                            {% elif incident.status == 'investigating' %}border-amber-500/30 text-amber-400 bg-amber-500/10
+                            {% elif incident.status == 'resolved' %}border-emerald/30 text-emerald bg-emerald/10
+                            {% else %}border-gray-500/30 text-gray-400 bg-gray-500/10{% endif %}">
+                            {{ incident.status }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-gray-400">{{ incident.description }}</p>
+                    <div class="flex items-center gap-4 mt-2 text-[10px] text-gray-500">
+                        <span>Type: {{ incident.type }}</span>
+                        <span>Source: {{ incident.source }}</span>
+                        <span>Asset: {{ incident.affected_asset }}</span>
+                    </div>
+                </div>
+                <div class="text-right flex-shrink-0 ml-4">
+                    <p class="text-[10px] text-gray-500">{{ incident.timestamp[:10] }}</p>
+                    {% if incident.mitigated %}
+                    <span class="text-[10px] text-emerald">Mitigated</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function securityController() {
+        return {
+            initSecurity() {
+                const ctx = document.getElementById('incidentTypeChart');
+                if (!ctx) return;
+                const types = [...new Set({{ incidents_json|tojson|safe }}.map(i => i.type))];
+                const counts = types.map(t =>
+                    {{ incidents_json|tojson|safe }}.filter(i => i.type === t).length
+                );
+                new Chart(ctx, {
+                    type: 'polarArea',
+                    data: {
+                        labels: types,
+                        datasets: [{
+                            data: counts,
+                            backgroundColor: [
+                                'rgba(239,68,68,0.5)',
+                                'rgba(245,158,11,0.5)',
+                                'rgba(0,212,255,0.5)',
+                                'rgba(124,58,237,0.5)',
+                                'rgba(16,185,129,0.5)',
+                                'rgba(236,72,153,0.5)',
+                                'rgba(251,146,60,0.5)',
+                            ],
+                            borderWidth: 0,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { color: '#94a3b8', font: { size: 10 }, padding: 12 },
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(10,14,26,0.9)',
+                                borderColor: 'rgba(255,255,255,0.1)',
+                                borderWidth: 1,
+                                padding: 12,
+                                cornerRadius: 12,
+                            }
+                        },
+                        scales: {
+                            r: {
+                                grid: { color: 'rgba(255,255,255,0.05)' },
+                                ticks: { display: false },
+                            }
+                        }
+                    }
+                });
+            },
+        };
+    }
+</script>
+{% endblock %}

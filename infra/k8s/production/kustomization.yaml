@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-gos
+
+resources:
+  - namespace.yaml
+  - ../inventory.yaml
+  - ../discovery.yaml
+  - ../policy.yaml
+  - ../audit.yaml
+  - ../security.yaml
+  - ../agent.yaml
+  - ../model.yaml
+  - ../workflow.yaml
+  - ../prompt.yaml
+  - ../connector.yaml
+  - ../data.yaml
+  - frontend.yaml
+  - ingress.yaml
+  - hpa.yaml
+  - pdb.yaml
+  - configmap.yaml
+
+images:
+  - name: ghcr.io/ai-gos/inventory
+    newTag: latest
+  - name: ghcr.io/ai-gos/frontend
+    newTag: latest

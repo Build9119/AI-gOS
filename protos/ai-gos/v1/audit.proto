@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/v1;pb";
+
+import "google/protobuf/timestamp.proto";
+
+service AuditService {
+  rpc RecordEvent(RecordEventRequest) returns (RecordEventResponse);
+  rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc GetAuditStats(GetAuditStatsRequest) returns (AuditStatsResponse);
+}
+
+message AuditEvent {
+  string id = 1;
+  string event_type = 2;
+  string actor = 3;
+  string action = 4;
+  string resource_type = 5;
+  string resource_id = 6;
+  string status = 7;
+  string message = 8;
+  string ip_address = 9;
+  string user_agent = 10;
+  google.protobuf.Timestamp timestamp = 11;
+  map<string, string> metadata = 12;
+}
+
+message RecordEventRequest {
+  string event_type = 1;
+  string actor = 2;
+  string action = 3;
+  string resource_type = 4;
+  string resource_id = 5;
+  string status = 6;
+  string message = 7;
+  map<string, string> metadata = 8;
+}
+
+message RecordEventResponse {
+  string id = 1;
+  bool recorded = 2;
+}
+
+message ListEventsRequest {
+  string event_type = 1;
+  string actor = 2;
+  string resource_type = 3;
+  string status = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+  google.protobuf.Timestamp start_time = 7;
+  google.protobuf.Timestamp end_time = 8;
+}
+
+message ListEventsResponse {
+  repeated AuditEvent events = 1;
+  int32 total = 2;
+}
+
+message GetAuditStatsRequest {}
+message AuditStatsResponse {
+  int64 total_events = 1;
+  int64 events_last_24h = 2;
+  repeated string top_event_types = 3;
+}

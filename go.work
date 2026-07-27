@@ -1,0 +1,17 @@
+go 1.26.5
+
+use (
+  ./services/agent-runtime
+  ./services/audit
+  ./services/connector-hub
+  ./services/data-layer
+  ./services/discovery
+  ./services/inventory
+  ./services/model-runtime
+  ./services/policy
+  ./services/prompt-runtime
+  ./services/security-runtime
+  ./services/workflow-runtime
+  ./pkg/protos
+  ./pkg/shared
+)

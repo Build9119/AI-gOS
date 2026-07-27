@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/ai-gos/v1;pb";
+
+service PromptRuntime {
+  rpc ListPrompts(ListPromptsRequest) returns (ListPromptsResponse);
+  rpc CreatePrompt(CreatePromptRequest) returns (Prompt);
+  rpc GetPrompt(GetPromptRequest) returns (Prompt);
+  rpc EvaluatePrompt(EvaluatePromptRequest) returns (EvaluatePromptResponse);
+  rpc HealthCheck(PromptHealthCheckRequest) returns (PromptHealthCheckResponse);
+}
+
+message Prompt {
+  string id = 1;
+  string name = 2;
+  string content = 3;
+  int32 version = 4;
+  string status = 5;
+  string category = 6;
+  int32 usage_count = 7;
+  repeated string variables = 8;
+  string created_at = 9;
+}
+
+message ListPromptsRequest {}
+message ListPromptsResponse {
+  repeated Prompt prompts = 1;
+  int32 total = 2;
+}
+
+message CreatePromptRequest {
+  string name = 1;
+  string content = 2;
+  string category = 3;
+  repeated string variables = 4;
+}
+
+message GetPromptRequest { string id = 1; }
+
+message EvaluatePromptRequest {
+  string prompt_id = 1;
+  string input = 2;
+  map<string, string> variables = 3;
+}
+
+message EvaluatePromptResponse {
+  string rendered = 1;
+  float score = 2;
+  repeated string warnings = 3;
+}
+
+message PromptHealthCheckRequest {}
+message PromptHealthCheckResponse {
+  string status = 1;
+  string service = 2;
+  int32 prompt_count = 3;
+}

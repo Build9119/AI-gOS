@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% block title %}AI-GOS — Executive Dashboard{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
+{% block page_subtitle %}Real-time AI governance command center{% endblock %}
+
+{% block content %}
+<style>
+    .kpi-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255,255,255,0.06);
+        transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .kpi-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(0, 212, 255, 0.2);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 212, 255, 0.05);
+    }
+    .glass-chart {
+        background: rgba(255,255,255,0.02);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255,255,255,0.06);
+    }
+    .event-dot {
+        width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .event-dot.critical { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.5); }
+    .event-dot.warning  { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.4); }
+    .event-dot.success  { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.4); }
+    .event-dot.info     { background: #00d4ff; box-shadow: 0 0 8px rgba(0,212,255,0.4); }
+
+    .event-item {
+        transition: all 0.3s ease;
+    }
+    .event-item:hover {
+        background: rgba(255,255,255,0.03);
+        padding-left: 12px;
+    }
+    .pulse-ring {
+        animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulseRing {
+        0% { transform: scale(1); opacity: 1; }
+        100% { transform: scale(2); opacity: 0; }
+    }
+    .live-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .live-indicator::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #10b981;
+        animation: pulseRing 2s infinite;
+    }
+    .dashboard-enter {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: dashEnter 0.6s ease-out forwards;
+    }
+    @keyframes dashEnter {
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .dashboard-enter:nth-child(1) { animation-delay: 0.05s; }
+    .dashboard-enter:nth-child(2) { animation-delay: 0.1s; }
+    .dashboard-enter:nth-child(3) { animation-delay: 0.15s; }
+    .dashboard-enter:nth-child(4) { animation-delay: 0.2s; }
+    .dashboard-enter:nth-child(5) { animation-delay: 0.25s; }
+    .dashboard-enter:nth-child(6) { animation-delay: 0.3s; }
+    .dashboard-enter:nth-child(7) { animation-delay: 0.35s; }
+    .dashboard-enter:nth-child(8) { animation-delay: 0.4s; }
+</style>
+
+<div x-data="dashboardController()" x-init="initDashboard()" class="space-y-6">
+    <!-- Live indicator -->
+    <div class="flex items-center gap-2 text-xs text-gray-400">
+        <span class="live-indicator text-emerald font-medium">Live</span>
+        <span>·</span>
+        <span>Last updated: <span x-text="lastUpdated"></span></span>
+        <span>·</span>
+        <span class="text-gray-500">Auto-refreshing every 30s</span>
+    </div>
+
+    <!-- KPI Cards Row -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Enterprise AI Risk Score -->
+        <div class="kpi-card rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs uppercase tracking-wider text-gray-400 font-medium">Enterprise AI Risk Score</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
+                    {% if metrics.avg_risk_score > 60 %}Elevated{% else %}Stable{% endif %}
+                </span>
+            </div>
+            <div class="flex items-end gap-2">
+                <p class="text-4xl font-bold text-white" x-data="{ count: 0 }" x-init="animateCounter('riskScore', {{ metrics.avg_risk_score }})" x-text="Math.round(count)">{{ metrics.avg_risk_score }}</p>
+                <span class="text-lg text-gray-400 mb-1">/100</span>
+            </div>
+            <div class="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-emerald via-amber to-red-500 transition-all duration-1000" style="width: {{ metrics.avg_risk_score }}%"></div>
+            </div>
+            <div class="flex items-center gap-2 mt-2 text-xs">
+                <span class="text-red-400">▲ {{ metrics.open_risks }} open risks</span>
+            </div>
+        </div>
+
+        <!-- AI Trust Score -->
+        <div class="kpi-card rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs uppercase tracking-wider text-gray-400 font-medium">AI Trust Score</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Reliable</span>
+            </div>
+            <div class="flex items-end gap-2">
+                <p class="text-4xl font-bold text-emerald" x-data="{ count: 0 }" x-init="animateCounter('trustScore', {{ metrics.avg_trust_score }})" x-text="Math.round(count)">{{ metrics.avg_trust_score }}</p>
+                <span class="text-lg text-gray-400 mb-1">/100</span>
+            </div>
+            <div class="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden">
+                <div class="h-full rounded-full bg-emerald transition-all duration-1000" style="width: {{ metrics.avg_trust_score }}%"></div>
+            </div>
+            <div class="flex items-center gap-2 mt-2 text-xs">
+                <span class="text-emerald-400">▲ {{ metrics.active_assets }} assets verified</span>
+            </div>
+        </div>
+
+        <!-- Compliance Score -->
+        <div class="kpi-card rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs uppercase tracking-wider text-gray-400 font-medium">Compliance Score</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-neon-purple/10 text-neon-purple-400 border border-neon-purple/20">Audit Ready</span>
+            </div>
+            <div class="flex items-end gap-2">
+                <p class="text-4xl font-bold text-neon-purple" x-data="{ count: 0 }" x-init="animateCounter('complianceScore', {{ metrics.avg_compliance_score }})" x-text="Math.round(count)">{{ metrics.avg_compliance_score }}</p>
+                <span class="text-lg text-gray-400 mb-1">/100</span>
+            </div>
+            <div class="mt-3 h-1.5 rounded-full bg-white/5 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-neon-purple to-electric transition-all duration-1000" style="width: {{ metrics.avg_compliance_score }}%"></div>
+            </div>
+            <div class="flex items-center gap-2 mt-2 text-xs">
+                <span class="text-gray-400">{{ metrics.total_assets }} assets compliant</span>
+            </div>
+        </div>
+
+        <!-- AI Spend -->
+        <div class="kpi-card rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs uppercase tracking-wider text-gray-400 font-medium">Monthly AI Spend</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">{{ metrics.total_assets }} assets</span>
+            </div>
+            <div class="flex items-end gap-2">
+                <p class="text-3xl font-bold text-white">$<span x-data="{ count: 0 }" x-init="animateCounter('spend', {{ metrics.total_spend|int }})" x-text="count.toLocaleString()">{{ "%.0f"|format(metrics.total_spend) }}</span></p>
+            </div>
+            <div class="flex items-center gap-4 mt-2 text-xs">
+                <span class="text-gray-400">{{ metrics.active_assets }} active assets</span>
+                <span class="text-emerald-400">↗ {{ metrics.shadow_ai_count }} shadow AI</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Second row: smaller KPI cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="kpi-card rounded-xl p-4 dashboard-enter">
+            <p class="text-xs text-gray-400 mb-1">AI Assets</p>
+            <p class="text-2xl font-bold text-white">{{ metrics.total_assets }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ metrics.active_assets }} active</p>
+        </div>
+        <div class="kpi-card rounded-xl p-4 dashboard-enter">
+            <p class="text-xs text-gray-400 mb-1">AI Agents</p>
+            <p class="text-2xl font-bold text-white">{{ metrics.total_agents }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ metrics.active_agents }} running</p>
+        </div>
+        <div class="kpi-card rounded-xl p-4 dashboard-enter">
+            <p class="text-xs text-gray-400 mb-1">Security Alerts</p>
+            <p class="text-2xl font-bold text-red-400">{{ metrics.open_incidents }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ metrics.open_risks }} risks active</p>
+        </div>
+        <div class="kpi-card rounded-xl p-4 dashboard-enter">
+            <p class="text-xs text-gray-400 mb-1">Shadow AI</p>
+            <p class="text-2xl font-bold text-amber-400">{{ metrics.shadow_ai_count }}</p>
+            <p class="text-xs text-gray-500 mt-1">Undiscovered instances</p>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Risk Trend Chart -->
+        <div class="glass-chart rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Risk & Trust Trend</h3>
+                <div class="flex items-center gap-3">
+                    <span class="flex items-center gap-1 text-xs text-red-400"><span class="w-2 h-2 rounded-full bg-red-400"></span> Risk</span>
+                    <span class="flex items-center gap-1 text-xs text-emerald"><span class="w-2 h-2 rounded-full bg-emerald"></span> Trust</span>
+                </div>
+            </div>
+            <canvas id="riskTrendChart" height="200"></canvas>
+        </div>
+
+        <!-- Compliance Breakdown -->
+        <div class="glass-chart rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Compliance by Framework</h3>
+                <span class="text-xs text-gray-400">Last 30 days</span>
+            </div>
+            <canvas id="complianceChart" height="200"></canvas>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Activity + Department Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Activity Timeline -->
+        <div class="lg:col-span-2 glass-chart rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">Real-time Activity</h3>
+                <span class="text-[10px] text-gray-500 flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald animate-pulse"></span>
+                    Live
+                </span>
+            </div>
+            <div class="space-y-1 max-h-[320px] overflow-y-auto scrollbar-thin">
+                {% for event in metrics.recent_events[:10] %}
+                <div class="event-item flex items-start gap-3 px-3 py-2.5 rounded-xl transition-all duration-200">
+                    <span class="event-dot {{ event.severity }} mt-1.5"></span>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-gray-200">{{ event.message }}</p>
+                        <p class="text-[10px] text-gray-500 mt-0.5">{{ event.timestamp }}</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-gray-400 uppercase">{{ event.severity }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Department Breakdown -->
+        <div class="glass-chart rounded-2xl p-5 dashboard-enter">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-white">By Department</h3>
+                <span class="text-xs text-gray-400">{{ metrics.department_breakdown|length }} depts</span>
+            </div>
+            <div class="space-y-3">
+                {% for dept, data in metrics.department_breakdown.items()|sort(attribute='1.avg_risk', reverse=True) %}
+                <div class="p-3 rounded-xl bg-white/[0.02] border border-white/5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-white">{{ dept }}</span>
+                        <span class="text-xs text-gray-400">{{ data.count }} assets</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-xs">
+                        <span class="text-red-400">Risk: {{ data.avg_risk }}</span>
+                        <span class="text-emerald">Trust: {{ data.avg_trust }}</span>
+                        <span class="text-gray-400">${{ "%.0f"|format(data.spend) }}</span>
+                    </div>
+                    <div class="mt-2 h-1 rounded-full bg-white/5 overflow-hidden">
+                        <div class="h-full rounded-full bg-gradient-to-r from-emerald via-amber to-red-500 transition-all duration-700" style="width: {{ data.avg_risk }}%"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function dashboardController() {
+        return {
+            lastUpdated: new Date().toLocaleTimeString(),
+            riskScore: {{ metrics.avg_risk_score }},
+            trustScore: {{ metrics.avg_trust_score }},
+            complianceScore: {{ metrics.avg_compliance_score }},
+
+            initDashboard() {
+                this.initCharts();
+                this.lastUpdated = new Date().toLocaleTimeString();
+            },
+
+            initCharts() {
+                const isDark = true;
+                const textColor = '#94a3b8';
+                const gridColor = 'rgba(255,255,255,0.05)';
+
+                // ── Risk Trend Chart ──
+                const riskCtx = document.getElementById('riskTrendChart');
+                if (riskCtx) {
+                    const trendData = {{ trends|tojson|safe }};
+                    new Chart(riskCtx, {
+                        type: 'line',
+                        data: {
+                            labels: trendData.map(d => d.date.slice(5)),
+                            datasets: [
+                                {
+                                    label: 'Risk Score',
+                                    data: trendData.map(d => d.risk_score),
+                                    borderColor: '#ef4444',
+                                    backgroundColor: 'rgba(239,68,68,0.05)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 4,
+                                    borderWidth: 2,
+                                },
+                                {
+                                    label: 'Trust Score',
+                                    data: trendData.map(d => d.trust_score),
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16,185,129,0.05)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 4,
+                                    borderWidth: 2,
+                                },
+                                {
+                                    label: 'Compliance',
+                                    data: trendData.map(d => d.compliance_score),
+                                    borderColor: '#7c3aed',
+                                    backgroundColor: 'rgba(124,58,237,0.05)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 0,
+                                    pointHoverRadius: 4,
+                                    borderWidth: 2,
+                                    borderDash: [4, 4],
+                                },
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(10,14,26,0.9)',
+                                    borderColor: 'rgba(255,255,255,0.1)',
+                                    borderWidth: 1,
+                                    titleColor: '#fff',
+                                    bodyColor: '#94a3b8',
+                                    padding: 12,
+                                    cornerRadius: 12,
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { color: gridColor, drawBorder: false },
+                                    ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 10 },
+                                },
+                                y: {
+                                    grid: { color: gridColor, drawBorder: false },
+                                    ticks: { color: textColor, font: { size: 10 } },
+                                    min: 0,
+                                    max: 100,
+                                }
+                            },
+                            interaction: { intersect: false, mode: 'index' },
+                        }
+                    });
+                }
+
+                // ── Compliance Chart ──
+                const compCtx = document.getElementById('complianceChart');
+                if (compCtx) {
+                    const compData = {{ compliance_frameworks|default([])|tojson|safe }};
+                    const labels = compData.length ? compData.map(d => d.name) :
+                        ['GDPR', 'SOC 2', 'HIPAA', 'ISO 42001', 'NIST AI RMF', 'EU AI Act', 'CCPA'];
+                    const scores = compData.length ? compData.map(d => d.score) :
+                        [88, 76, 92, 65, 81, 58, 95];
+
+                    new Chart(compCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Compliance Score',
+                                data: scores,
+                                backgroundColor: scores.map(s =>
+                                    s >= 80 ? 'rgba(16,185,129,0.5)' :
+                                    s >= 60 ? 'rgba(0,212,255,0.5)' :
+                                    s >= 40 ? 'rgba(245,158,11,0.5)' :
+                                    'rgba(239,68,68,0.5)'
+                                ),
+                                borderColor: scores.map(s =>
+                                    s >= 80 ? '#10b981' :
+                                    s >= 60 ? '#00d4ff' :
+                                    s >= 40 ? '#f59e0b' :
+                                    '#ef4444'
+                                ),
+                                borderWidth: 1,
+                                borderRadius: 4,
+                                barThickness: 16,
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(10,14,26,0.9)',
+                                    borderColor: 'rgba(255,255,255,0.1)',
+                                    borderWidth: 1,
+                                    titleColor: '#fff',
+                                    bodyColor: '#94a3b8',
+                                    padding: 12,
+                                    cornerRadius: 12,
+                                    callbacks: {
+                                        label: (ctx) => `Score: ${ctx.raw}%`,
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { color: textColor, font: { size: 9 } },
+                                },
+                                y: {
+                                    grid: { color: gridColor, drawBorder: false },
+                                    ticks: { color: textColor, font: { size: 10 } },
+                                    min: 0, max: 100,
+                                }
+                            },
+                        }
+                    });
+                }
+            },
+
+            animateCounter(key, target) {
+                let start = 0;
+                const step = Math.max(1, target / 60);
+                const timer = setInterval(() => {
+                    start += step;
+                    if (start >= target) {
+                        this[key] = target;
+                        clearInterval(timer);
+                    } else {
+                        this[key] = Math.floor(start);
+                    }
+                }, 30);
+            },
+        };
+    }
+</script>
+{% endblock %}

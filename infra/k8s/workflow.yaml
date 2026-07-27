@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: workflow
+  namespace: ai-gos
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: workflow }
+  template:
+    metadata:
+      labels: { app: workflow }
+    spec:
+      containers:
+      - name: workflow
+        image: ghcr.io/ai-gos/workflowatest
+        ports:
+        - containerPort: 80
+          name: http
+        readinessProbe:
+          httpGet: { path: /api/v1/health, port: 80 }
+          initialDelaySeconds: 5
+          periodSeconds: 10
+        resources:
+          requests: { cpu: "100m", memory: "128Mi" }
+          limits: { cpu: "500m", memory: "256Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: workflow
+  namespace: ai-gos
+spec:
+  selector: { app: workflow }
+  ports:
+  - { port: 80, name: http }

@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/v1;pb";
+
+import "google/protobuf/timestamp.proto";
+
+// ─── AI Asset ───────────────────────────────────────────────────────────────
+
+message AIAsset {
+  string id = 1;
+  string name = 2;
+  string type = 3;         // LLM, Chatbot, Agent, Copilot, etc.
+  string description = 4;
+  string owner = 5;
+  string department = 6;
+  double risk_score = 7;
+  double trust_score = 8;
+  double compliance_score = 9;
+  string status = 10;      // active, paused, deprecated, review
+  string version = 11;
+  string model_type = 12;  // GPT-4, Claude-3, etc.
+  double monthly_cost = 13;
+  int64 tokens_used = 14;
+  int64 requests_count = 15;
+  string last_active = 16;
+  string created_at = 17;
+  map<string, string> metadata = 18;
+}
+
+message AIAgent {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  repeated string tools = 4;
+  string memory_type = 5;
+  repeated string apis = 6;
+  repeated string workflows = 7;
+  string status = 8;
+  int32 approvals_required = 9;
+  string last_run = 10;
+  repeated string asset_ids = 11;
+}
+
+// ─── CRUD Operations ────────────────────────────────────────────────────────
+
+service InventoryService {
+  rpc ListAssets(ListAssetsRequest) returns (ListAssetsResponse);
+  rpc GetAsset(GetAssetRequest) returns (AIAsset);
+  rpc CreateAsset(CreateAssetRequest) returns (AIAsset);
+  rpc UpdateAsset(UpdateAssetRequest) returns (AIAsset);
+  rpc DeleteAsset(DeleteAssetRequest) returns (DeleteAssetResponse);
+  rpc ListAgents(ListAgentsRequest) returns (ListAgentsResponse);
+  rpc GetAssetStats(GetAssetStatsRequest) returns (AssetStatsResponse);
+}
+
+message ListAssetsRequest {
+  string type = 1;
+  string department = 2;
+  string status = 3;
+  string search = 4;
+  int32 page = 5;
+  int32 page_size = 6;
+}
+
+message ListAssetsResponse {
+  repeated AIAsset assets = 1;
+  int32 total = 2;
+  int32 page = 3;
+}
+
+message GetAssetRequest { string id = 1; }
+
+message CreateAssetRequest {
+  string name = 1;
+  string type = 2;
+  string description = 3;
+  string owner = 4;
+  string department = 5;
+  string model_type = 6;
+}
+
+message UpdateAssetRequest {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string owner = 4;
+  string status = 5;
+  double monthly_cost = 6;
+}
+
+message DeleteAssetRequest { string id = 1; }
+message DeleteAssetResponse { bool success = 1; }
+
+message ListAgentsRequest {
+  string status = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+}
+
+message ListAgentsResponse {
+  repeated AIAgent agents = 1;
+  int32 total = 2;
+}
+
+message GetAssetStatsRequest {}
+
+message AssetStatsResponse {
+  int32 total_assets = 1;
+  int32 active_assets = 2;
+  double avg_risk_score = 3;
+  double avg_trust_score = 4;
+  double total_monthly_spend = 5;
+  int32 shadow_ai_count = 6;
+  int32 total_agents = 7;
+  int32 active_agents = 8;
+}

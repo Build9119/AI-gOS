@@ -1,0 +1,38 @@
+{
+  "title": "AI-GOS Overview",
+  "uid": "ai-gos-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "panels": [
+    {
+      "title": "Service Health",
+      "type": "stat",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{
+        "expr": "up{namespace=\"ai-gos\"}",
+        "legendFormat": "{{service}}"
+      }],
+      "gridPos": { "h": 8, "w": 8, "x": 0, "y": 0 }
+    },
+    {
+      "title": "API Request Latency (p95)",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{
+        "expr": "histogram_quantile(0.95, sum(rate(aigos_http_request_duration_seconds_bucket[5m])) by (le, service))",
+        "legendFormat": "{{service}}"
+      }],
+      "gridPos": { "h": 8, "w": 8, "x": 8, "y": 0 }
+    },
+    {
+      "title": "Error Rate",
+      "type": "timeseries",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{
+        "expr": "sum(rate(aigos_http_requests_total{status=~\"5..\"}[5m])) / sum(rate(aigos_http_requests_total[5m])) * 100",
+        "legendFormat": "Error %"
+      }],
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 0 }
+    }
+  ]
+}

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}AI-GOS — AI Asset Discovery{% endblock %}
+{% block page_title %}AI Asset Discovery{% endblock %}
+{% block page_subtitle %}Complete inventory of all AI systems across your enterprise{% endblock %}
+
+{% block content %}
+<style>
+    .asset-card {
+        background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(255,255,255,0.06);
+        transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    .asset-card:hover {
+        transform: translateY(-6px) scale(1.01);
+        border-color: rgba(0, 212, 255, 0.2);
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.3), 0 0 20px rgba(0, 212, 255, 0.05);
+    }
+    .filter-chip {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .filter-chip.active {
+        background: rgba(0, 212, 255, 0.15);
+        border-color: rgba(0, 212, 255, 0.3);
+        color: #00d4ff;
+    }
+    .badge-low { background: rgba(16,185,129,0.15); color: #10b981; border-color: rgba(16,185,129,0.3); }
+    .badge-medium { background: rgba(245,158,11,0.15); color: #f59e0b; border-color: rgba(245,158,11,0.3); }
+    .badge-high { background: rgba(239,68,68,0.15); color: #ef4444; border-color: rgba(239,68,68,0.3); }
+    .badge-critical { background: rgba(239,68,68,0.25); color: #ef4444; border-color: rgba(239,68,68,0.5); animation: pulse 2s infinite; }
+    .asset-enter {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: assetFadeIn 0.5s ease-out forwards;
+    }
+    @keyframes assetFadeIn {
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .asset-enter:nth-child(1) { animation-delay: 0.02s; }
+    .asset-enter:nth-child(2) { animation-delay: 0.04s; }
+    .asset-enter:nth-child(3) { animation-delay: 0.06s; }
+    .asset-enter:nth-child(4) { animation-delay: 0.08s; }
+    .asset-enter:nth-child(5) { animation-delay: 0.10s; }
+    .asset-enter:nth-child(6) { animation-delay: 0.12s; }
+    .status-active { color: #10b981; }
+    .status-paused { color: #f59e0b; }
+    .status-deprecated { color: #ef4444; }
+    .status-review { color: #00d4ff; }
+</style>
+
+<div x-data="assetController()" x-init="initAssets()" class="space-y-6">
+    <!-- Stats bar -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="rounded-xl bg-white/[0.02] border border-white/5 p-4">
+            <p class="text-xs text-gray-400 mb-1">Total Assets</p>
+            <p class="text-2xl font-bold text-white">{{ assets|length }}</p>
+        </div>
+        <div class="rounded-xl bg-white/[0.02] border border-white/5 p-4">
+            <p class="text-xs text-gray-400 mb-1">Active</p>
+            <p class="text-2xl font-bold text-emerald">{{ assets|selectattr('status', 'equalto', 'active')|list|length }}</p>
+        </div>
+        <div class="rounded-xl bg-white/[0.02] border border-white/5 p-4">
+            <p class="text-xs text-gray-400 mb-1">High Risk</p>
+            <p class="text-2xl font-bold text-red-400">{{ assets|selectattr('risk_badge', 'equalto', 'high')|list|length + assets|selectattr('risk_badge', 'equalto', 'critical')|list|length }}</p>
+        </div>
+        <div class="rounded-xl bg-white/[0.02] border border-white/5 p-4">
+            <p class="text-xs text-gray-400 mb-1">Monthly Spend</p>
+            <p class="text-2xl font-bold text-white">${{ "%.0f"|format(assets|sum(attribute='monthly_cost')) }}</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex flex-wrap items-center gap-2">
+        <button @click="filterType = ''" :class="{ 'active': !filterType }" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 text-gray-400 hover:text-white hover:bg-white/5">All Types</button>
+        {% for type in asset_types %}
+        <button @click="filterType = '{{ type }}'" :class="{ 'active': filterType === '{{ type }}' }" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 text-gray-400 hover:text-white hover:bg-white/5">{{ type }}</button>
+        {% endfor %}
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+        <button @click="filterDept = ''" :class="{ 'active': !filterDept }" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 text-gray-400 hover:text-white hover:bg-white/5">All Departments</button>
+        {% for dept in departments %}
+        <button @click="filterDept = '{{ dept }}'" :class="{ 'active': filterDept === '{{ dept }}' }" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-medium border border-white/5 text-gray-400 hover:text-white hover:bg-white/5">{{ dept }}</button>
+        {% endfor %}
+    </div>
+
+    <!-- Asset Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {% for asset in assets %}
+        <div class="asset-card rounded-2xl p-5 asset-enter"
+             x-show="(!filterType || '{{ asset.type }}' === filterType) && (!filterDept || filterDept === '{{ asset.department }}')"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 scale-90">
+            <div class="flex items-start justify-between mb-3">
+                <div>
+                    <h3 class="text-sm font-semibold text-white">{{ asset.name }}</h3>
+                    <p class="text-[10px] text-gray-500 mt-0.5">{{ asset.type }} · v{{ asset.version }}</p>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded-full border status-{{ asset.status }}">
+                    {{ asset.status }}
+                </span>
+            </div>
+
+            <p class="text-xs text-gray-400 mb-4 line-clamp-2">{{ asset.description }}</p>
+
+            <div class="flex items-center gap-2 mb-3">
+                <span class="text-[10px] px-2 py-0.5 rounded-full badge-{{ asset.risk_badge }} border">Risk: {{ asset.risk_score|round|int }}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full badge-{{ asset.compliance_badge }} border">Compliance: {{ asset.compliance_score|round|int }}</span>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-gray-500 pt-3 border-t border-white/5">
+                <span>{{ asset.owner }} · {{ asset.department }}</span>
+                <span>${{ "%.0f"|format(asset.monthly_cost) }}/mo</span>
+            </div>
+
+            <!-- Trust bar -->
+            <div class="mt-3">
+                <div class="flex items-center justify-between text-[10px] text-gray-500 mb-1">
+                    <span>Trust Score</span>
+                    <span>{{ asset.trust_score|round|int }}%</span>
+                </div>
+                <div class="h-1 rounded-full bg-white/5 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-emerald to-electric transition-all duration-700" style="width: {{ asset.trust_score }}%"></div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function assetController() {
+        return {
+            filterType: '',
+            filterDept: '',
+            initAssets() {},
+        };
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-gos-config
+  namespace: ai-gos
+data:
+  # Database
+  DATABASE_URL: "postgres://aigos:${DB_PASSWORD}@ai-gos-rds:5432/ai_gos?sslmode=require"
+  REDIS_URL: "redis://ai-gos-redis:6379"
+  CLICKHOUSE_URL: "http://ai-gos-clickhouse:8123"
+
+  # Service URLs
+  INVENTORY_URL: "http://inventory:8080"
+  DISCOVERY_URL: "http://discovery:8081"
+  POLICY_URL: "http://policy:8082"
+  AUDIT_URL: "http://audit:8083"
+  SECURITY_URL: "http://security:8084"
+  AGENT_URL: "http://agent:8085"
+  MODEL_URL: "http://model:8086"
+  WORKFLOW_URL: "http://workflow:8087"
+  PROMPT_URL: "http://prompt:8088"
+  CONNECTOR_URL: "http://connector:8089"
+  DATA_URL: "http://data-layer:8090"
+
+  # Observability
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo:4317"
+  OTEL_SERVICE_NAME: "ai-gos"
+
+  # Application
+  ENVIRONMENT: "production"
+  LOG_LEVEL: "info"

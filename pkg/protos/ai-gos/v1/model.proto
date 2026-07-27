@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/ai-gos/v1;pb";
+
+service ModelRuntime {
+  rpc ListModels(ListModelsRequest) returns (ListModelsResponse);
+  rpc GetModel(GetModelRequest) returns (Model);
+  rpc DeployModel(DeployModelRequest) returns (DeployModelResponse);
+  rpc HealthCheck(ModelHealthCheckRequest) returns (ModelHealthCheckResponse);
+}
+
+message Model {
+  string id = 1;
+  string name = 2;
+  string provider = 3;
+  string version = 4;
+  string status = 5;
+  double latency_p50 = 6;
+  double cost_per_token = 7;
+  int32 context_window = 8;
+  string created_at = 9;
+}
+
+message ListModelsRequest {}
+message ListModelsResponse {
+  repeated Model models = 1;
+  int32 total = 2;
+}
+
+message GetModelRequest { string id = 1; }
+message DeployModelRequest {
+  string name = 1;
+  string provider = 2;
+  string version = 3;
+  string status = 4;
+}
+message DeployModelResponse {
+  Model model = 1;
+  string message = 2;
+}
+
+message ModelHealthCheckRequest {}
+message ModelHealthCheckResponse {
+  string status = 1;
+  string service = 2;
+  int32 model_count = 3;
+}

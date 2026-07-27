@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package ai_gos.v1;
+
+option go_package = "github.com/ai-gos/protos/ai-gos/v1;pb";
+
+service DiscoveryService {
+  rpc RunDiscovery(RunDiscoveryRequest) returns (RunDiscoveryResponse);
+  rpc ListConnectors(ListConnectorsRequest) returns (ListConnectorsResponse);
+  rpc GetDiscoveryResults(GetDiscoveryResultsRequest) returns (GetDiscoveryResultsResponse);
+  rpc GetShadowAI(GetShadowAIRequest) returns (GetShadowAIResponse);
+}
+
+message Connector {
+  string id = 1;
+  string name = 2;
+  string provider = 3;       // OpenAI, Azure, AWS, GitHub, M365, etc.
+  string status = 4;         // connected, error, pending
+  string last_scan = 5;
+  int32 assets_found = 6;
+  bool is_active = 7;
+}
+
+message DiscoveryResult {
+  string id = 1;
+  string asset_name = 2;
+  string asset_type = 3;
+  string source = 4;
+  string discovered_by = 5;
+  double risk_score = 6;
+  string status = 7;          // new, known, shadow
+  string discovered_at = 8;
+  map<string, string> metadata = 9;
+}
+
+message RunDiscoveryRequest {
+  string connector_id = 1;
+  repeated string scan_types = 2;  // models, agents, prompts, mcp, shadow
+}
+
+message RunDiscoveryResponse {
+  string job_id = 1;
+  int32 assets_found = 2;
+  int32 shadow_count = 3;
+  string status = 4;
+}
+
+message ListConnectorsRequest {}
+message ListConnectorsResponse { repeated Connector connectors = 1; }
+
+message GetDiscoveryResultsRequest {
+  string source = 1;
+  string status = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message GetDiscoveryResultsResponse {
+  repeated DiscoveryResult results = 1;
+  int32 total = 2;
+}
+
+message GetShadowAIRequest {}
+message GetShadowAIResponse {
+  int32 total_shadow = 1;
+  repeated DiscoveryResult shadow_assets = 2;
+  map<string, int32> by_department = 3;
+}

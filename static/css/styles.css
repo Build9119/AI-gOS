@@ -1,0 +1,532 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   AI-GOS — AI Governance Operating System
+   Custom Styles & Premium Animations
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── CSS Custom Properties ───────────────────────────────────────────────── */
+:root {
+    --electric: #00d4ff;
+    --electric-dark: #00a8cc;
+    --neon-purple: #7c3aed;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --midnight: #0a0e1a;
+    --deep-space: #0a1628;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --glass-bg: rgba(255, 255, 255, 0.03);
+}
+
+/* ── Base Styles ─────────────────────────────────────────────────────────── */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+::selection {
+    background: rgba(0, 212, 255, 0.2);
+    color: white;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* ── Glass Morphism ──────────────────────────────────────────────────────── */
+.glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-subtle);
+}
+
+.glass-strong {
+    background: rgba(10, 14, 26, 0.7);
+    backdrop-filter: blur(32px);
+    -webkit-backdrop-filter: blur(32px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* ── Animated Gradient Background ────────────────────────────────────────── */
+.animated-gradient {
+    background: linear-gradient(
+        -45deg,
+        #0a0e1a,
+        #0a1628,
+        #0a0e1a,
+        #0a1628
+    );
+    background-size: 400% 400%;
+    animation: gradientShift 15s ease infinite;
+}
+
+@keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* ── Glow Effects ────────────────────────────────────────────────────────── */
+.glow-electric {
+    box-shadow: 0 0 15px rgba(0, 212, 255, 0.15),
+                0 0 30px rgba(0, 212, 255, 0.05);
+}
+
+.glow-purple {
+    box-shadow: 0 0 15px rgba(124, 58, 237, 0.15),
+                0 0 30px rgba(124, 58, 237, 0.05);
+}
+
+.glow-border {
+    position: relative;
+}
+.glow-border::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(124,58,237,0.2));
+    z-index: -1;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+}
+.glow-border:hover::after {
+    opacity: 1;
+}
+
+/* ── Card Hover Tilt Effect ──────────────────────────────────────────────── */
+.tilt-card {
+    transition: transform 0.3s ease;
+    transform-style: preserve-3d;
+    perspective: 1000px;
+}
+
+/* ── Shimmer Loading ──────────────────────────────────────────────────────── */
+.shimmer {
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.02) 25%,
+        rgba(255, 255, 255, 0.05) 50%,
+        rgba(255, 255, 255, 0.02) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+/* ── Pulse Ring ──────────────────────────────────────────────────────────── */
+.pulse-ring {
+    position: relative;
+}
+.pulse-ring::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 212, 255, 0.3);
+    animation: pulseRingOut 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulseRingOut {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+}
+
+/* ── Ripple Button Effect ────────────────────────────────────────────────── */
+.ripple-btn {
+    position: relative;
+    overflow: hidden;
+}
+.ripple-btn .ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    transform: scale(0);
+    animation: rippleEffect 0.6s ease-out;
+    pointer-events: none;
+}
+
+@keyframes rippleEffect {
+    to { transform: scale(4); opacity: 0; }
+}
+
+/* ── Elastic Hover Interaction ───────────────────────────────────────────── */
+.elastic-hover {
+    transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+.elastic-hover:hover {
+    transform: scale(1.05);
+}
+
+/* ── Skeleton Loading ────────────────────────────────────────────────────── */
+.skeleton {
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0.03) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s ease-in-out infinite;
+    border-radius: 8px;
+}
+
+.skeleton-text {
+    height: 12px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+}
+
+.skeleton-title {
+    height: 20px;
+    width: 60%;
+    margin-bottom: 12px;
+    border-radius: 4px;
+}
+
+/* ── Premium Focus Styles ────────────────────────────────────────────────── */
+*:focus-visible {
+    outline: 2px solid rgba(0, 212, 255, 0.5);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ── KPI Counter Animation ───────────────────────────────────────────────── */
+.kpi-value {
+    display: inline-block;
+    transition: all 0.3s ease;
+}
+
+/* ── Graph Animation ─────────────────────────────────────────────────────── */
+.chart-container {
+    position: relative;
+    opacity: 0;
+    transform: translateY(10px);
+    animation: chartFadeIn 0.8s ease-out forwards;
+}
+
+@keyframes chartFadeIn {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ── Floating Badge ──────────────────────────────────────────────────────── */
+.floating-badge {
+    animation: floatBadge 3s ease-in-out infinite;
+}
+
+@keyframes floatBadge {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-4px) rotate(1deg); }
+}
+
+/* ── Status Indicators ───────────────────────────────────────────────────── */
+.status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+.status-dot.active { background: #10b981; box-shadow: 0 0 8px rgba(16,185,129,0.5); }
+.status-dot.paused { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.4); }
+.status-dot.deprecated { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.4); }
+.status-dot.review { background: #00d4ff; box-shadow: 0 0 8px rgba(0,212,255,0.4); }
+
+/* ── Responsive Utilities ────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .hide-mobile {
+        display: none !important;
+    }
+}
+
+@media (min-width: 641px) and (max-width: 1024px) {
+    .hide-tablet {
+        display: none !important;
+    }
+}
+
+/* ── Reduced Motion ──────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ── Print Styles ────────────────────────────────────────────────────────── */
+@media print {
+    .no-print { display: none !important; }
+    body { background: white !important; color: black !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LIGHT MODE OVERRIDES
+   ═══════════════════════════════════════════════════════════════════════════ */
+html:not(.dark) body {
+    background: #f0f2f5;
+    color: #1e293b;
+}
+
+/* Background orbs - subtler in light mode */
+html:not(.dark) .fixed.inset-0.pointer-events-none .rounded-full.blur-3xl {
+    opacity: 0.3;
+}
+
+html:not(.dark) .fixed.inset-0.pointer-events-none .rounded-full:first-child {
+    background: rgba(0, 212, 255, 0.06) !important;
+}
+
+/* Sidebar */
+html:not(.dark) aside > div {
+    background: rgba(248, 250, 252, 0.85) !important;
+    border-right-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) aside .text-gray-400 {
+    color: #64748b !important;
+}
+
+html:not(.dark) aside nav a {
+    color: #64748b !important;
+}
+
+html:not(.dark) aside nav a:hover {
+    color: #0a0e1a !important;
+    background: rgba(0, 0, 0, 0.03) !important;
+}
+
+html:not(.dark) aside nav a.bg-electric\/10 {
+    background: rgba(0, 212, 255, 0.08) !important;
+    color: #0284c7 !important;
+}
+
+html:not(.dark) aside .text-white {
+    color: #0f172a !important;
+}
+
+html:not(.dark) aside .border-white\/5,
+html:not(.dark) aside .border-t-white\/5 {
+    border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Top bar */
+html:not(.dark) header {
+    background: rgba(248, 250, 252, 0.8) !important;
+    border-bottom-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) header h1 {
+    color: #0f172a !important;
+}
+
+html:not(.dark) header .text-gray-400 {
+    color: #64748b !important;
+}
+
+html:not(.dark) header button.rounded-lg {
+    background: rgba(0, 0, 0, 0.03) !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+    color: #64748b !important;
+}
+
+html:not(.dark) header button.rounded-lg:hover {
+    background: rgba(0, 0, 0, 0.06) !important;
+    color: #0f172a !important;
+}
+
+/* Glass cards */
+html:not(.dark) .kpi-card,
+html:not(.dark) .glass-chart,
+html:not(.dark) .opt-card,
+html:not(.dark) .risk-card,
+html:not(.dark) .policy-card,
+html:not(.dark) .framework-card,
+html:not(.dark) .asset-card,
+html:not(.dark) .agent-card,
+html:not(.dark) .alert-card,
+html:not(.dark) [class*="rounded-2xl"].bg-white\/\[0\.02\],
+html:not(.dark) [class*="rounded-xl"].bg-white\/\[0\.02\] {
+    background: rgba(255, 255, 255, 0.7) !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+    backdrop-filter: blur(16px);
+}
+
+html:not(.dark) .kpi-card:hover,
+html:not(.dark) .asset-card:hover,
+html:not(.dark) .agent-card:hover {
+    border-color: rgba(0, 212, 255, 0.25) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+}
+
+html:not(.dark) .text-white {
+    color: #0f172a !important;
+}
+
+html:not(.dark) .text-gray-200 {
+    color: #1e293b !important;
+}
+
+html:not(.dark) .text-gray-300 {
+    color: #334155 !important;
+}
+
+html:not(.dark) .text-gray-400,
+html:not(.dark) .text-gray-500 {
+    color: #64748b !important;
+}
+
+html:not(.dark) .border-white\/5,
+html:not(.dark) .border-t-white\/5,
+html:not(.dark) .border-b-white\/5 {
+    border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) .bg-white\/\[0\.02\],
+html:not(.dark) .bg-white\/5 {
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+
+html:not(.dark) .bg-midnight-600\/50 {
+    background: rgba(241, 245, 249, 0.5) !important;
+}
+
+/* Command palette */
+html:not(.dark) .bg-deep-space-500\/90 {
+    background: rgba(248, 250, 252, 0.95) !important;
+}
+
+html:not(.dark) input.bg-transparent::placeholder {
+    color: #94a3b8 !important;
+}
+
+html:not(.dark) .bg-black\/60 {
+    background: rgba(0, 0, 0, 0.3) !important;
+}
+
+/* Landing page overrides */
+html:not(.dark) .glass-panel,
+html:not(.dark) .glass-panel-light,
+html:not(.dark) .stat-counter {
+    background: rgba(255, 255, 255, 0.6) !important;
+    border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) .landing-page-subtitle {
+    color: #475569 !important;
+}
+
+html:not(.dark) footer {
+    border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) footer .text-gray-500 {
+    color: #64748b !important;
+}
+
+html:not(.dark) nav .text-gray-300 {
+    color: #475569 !important;
+}
+
+html:not(.dark) nav .text-gray-300:hover {
+    color: #0f172a !important;
+}
+
+/* Copilot */
+html:not(.dark) .message-bubble-ai {
+    background: rgba(255, 255, 255, 0.6) !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+html:not(.dark) .chat-input {
+    background: rgba(255, 255, 255, 0.5) !important;
+    border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+html:not(.dark) .chat-input:focus-within {
+    border-color: rgba(0, 212, 255, 0.4) !important;
+    background: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Skeleton in light mode */
+html:not(.dark) .skeleton {
+    background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.03) 25%,
+        rgba(0, 0, 0, 0.06) 50%,
+        rgba(0, 0, 0, 0.03) 75%
+    ) !important;
+}
+
+/* Table rows */
+html:not(.dark) tbody tr:hover {
+    background: rgba(0, 0, 0, 0.02) !important;
+}
+
+html:not(.dark) tbody tr {
+    border-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+html:not(.dark) thead tr {
+    border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+/* Scrollbar in light mode */
+html:not(.dark) *::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Landing page features */
+html:not(.dark) .feature-card {
+    background: rgba(255, 255, 255, 0.5) !important;
+    border-color: rgba(0, 0, 0, 0.06) !important;
+}
+
+html:not(.dark) .hero-gradient {
+    opacity: 0.7 !important;
+}
+
+/* Smooth transition for theme changes */
+html {
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html * {
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
