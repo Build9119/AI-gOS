@@ -8,6 +8,9 @@ const protectedRoutes = [
   "/security", "/copilot", "/optimize", "/governance", "/audit", "/trust",
   "/identity", "/discovery", "/inventory", "/registry", "/marketplace",
   "/cost", "/observability", "/workflows", "/prompts", "/model-runtime",
+  "/lifecycle", "/human-oversight", "/firewall", "/prompt-shield", "/dlp",
+  "/model-router", "/task-automation", "/events", "/analytics", "/quality",
+  "/roi", "/agent-catalog", "/model-catalog",
 ];
 
 const providers: Provider[] = [

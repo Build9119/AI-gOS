@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
       { source: "/api/v1/prompts/:path*", destination: "http://localhost:8088/api/v1/prompts/:path*" },
       { source: "/api/v1/connectors/:path*", destination: "http://localhost:8089/api/v1/connectors/:path*" },
       { source: "/api/v1/data/:path*", destination: "http://localhost:8090/api/v1/data/:path*" },
+      { source: "/api/v1/identity/:path*", destination: "http://localhost:8091/api/v1/identity/:path*" },
+      { source: "/api/v1/analytics/:path*", destination: "http://localhost:8092/api/v1/analytics/:path*" },
+      { source: "/api/v1/marketplace/:path*", destination: "http://localhost:8093/api/v1/marketplace/:path*" },
+      { source: "/api/v1/events/:path*", destination: "http://localhost:8094/api/v1/events/:path*" },
     ];
   },
 };

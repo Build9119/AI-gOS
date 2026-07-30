@@ -1,9 +1,9 @@
 # AI-GOS — AI Governance Operating System
 
-**Document Version:** 1.0  
-**Last Updated:** 2026-07-24  
+**Document Version:** 2.0  
+**Last Updated:** 2026-07-30  
 **Product:** Enterprise AI Operating System (AIOS)  
-**Category:** The Operating System for Enterprise AI  
+**Platform Domains:** Core · Governance · Security · Orchestrator · Intelligence · Marketplace · Copilot  
 **Core Verbs:** Discover · Govern · Secure · Orchestrate · Optimize
 
 ---
@@ -35,28 +35,29 @@
                         │ HTTPS :3000
                         ▼
 ┌─────────────────────────────────────────────────────┐
-│          Next.js 15 Frontend (22 Pages)              │
+│          Next.js 15 Frontend (35 Pages)              │
 │  apps/command-center/                                 │
-│  ├── Landing / Dashboard / Governance / Security     │
-│  ├── Discovery / Inventory / Registry / Marketplace  │
-│  ├── Cost / Performance / Observability / Workflows  │
-│  ├── Agents / Prompts / Model Runtime / Copilot      │
-│  └── Auth (NextAuth.js + Credentials + GitHub OAuth) │
+│  ├── Core: Dashboard / Discovery / Inventory / Reg   │
+│  ├── Governance: Lifecycle / Compliance / Risk / Audit│
+│  ├── Security: Firewall / PromptShield / DLP / Trust │
+│  ├── Orchestrator: Agents / Workflows / Router / Evts│
+│  ├── Intelligence: Analytics / Cost / Quality / ROI  │
+│  ├── Marketplace: AgentCat / ModelCat / Integrations │
+│  └── Auth + Copilot (conversational AI assistant)    │
 └───────────────────────┬─────────────────────────────┘
                         │ /api/v1/* (Next.js Rewrites)
                         ▼
 ┌─────────────────────────────────────────────────────┐
-│              Envoy API Gateway (:8085)                │
-│         Routes to 12 backend services                │
-└──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬────────────────┘
-   │  │  │  │  │  │  │  │  │  │  │  │
-   ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼
-┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌───┐
-│Inv│ │Dis│ │Pol│ │Aud│ │Sec│ │Agt│ │Mod│ │Wkf│ │Prm│ │Con│ │Data│
-│   │ │   │ │   │ │   │ │   │ │   │ │   │ │   │ │   │ │   │ │    │
-│808│ │808│ │808│ │808│ │808│ │808│ │808│ │808│ │808│ │808│ │8090│
-│ 0 │ │ 1 │ │ 2 │ │ 3 │ │ 4 │ │ 5 │ │ 6 │ │ 7 │ │ 8 │ │ 9 │ │    │
-└──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └───┘
+│              Envoy API Gateway                        │
+│         Routes to 16 backend services                 │
+└──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬─────┘
+   │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │
+   ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼  ▼
+┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌───┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐
+│Inv│ │Dis│ │Pol│ │Aud│ │Sec│ │Agt│ │Mod│ │Wkf│ │Prm│ │Con│ │Data│ │ID │ │Anl│ │Mkt│ │Evt│
+│808│ │808│ │808│ │808│ │808│ │808│ │808│ │808│ │808│ │808│ │8090│ │809│ │809│ │809│ │809│
+│ 0 │ │ 1 │ │ 2 │ │ 3 │ │ 4 │ │ 5 │ │ 6 │ │ 7 │ │ 8 │ │ 9 │ │    │ │ 1 │ │ 2 │ │ 3 │ │ 4 │
+└──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └───┘ └──┘ └──┘ └──┘ └──┘
    │     │     │     │     │     │     │     │
    ▼     ▼     ▼     ▼     ▼     ▼     ▼     ▼
 ┌──────┐ ┌──────┐ ┌──────────┐ ┌──────────────────┐
@@ -149,6 +150,10 @@ done
 | Prompt Runtime | http://localhost:8088 |
 | Connector Hub | http://localhost:8089 |
 | Data Layer | http://localhost:8090 |
+| Identity | http://localhost:8091 |
+| Analytics | http://localhost:8092 |
+| Marketplace | http://localhost:8093 |
+| Event Engine | http://localhost:8094 |
 | PostgreSQL | localhost:5432 (aigos/aigos_dev) |
 | Redis | localhost:6379 |
 | ClickHouse | localhost:8123 |
@@ -165,8 +170,20 @@ ai-gos/
 ├── apps/
 │   └── command-center/          # Next.js 15 Frontend
 │       ├── src/
-│       │   ├── app/             # App Router pages (22 routes)
-│       │   │   ├── page.tsx                  # Landing
+│       │   ├── app/             # App Router pages (35 routes)
+│       │       ├── lifecycle/                # AI Lifecycle Mgmt
+│       ├── human-oversight/          # Human Oversight
+│       ├── firewall/                 # AI Firewall
+│       ├── prompt-shield/            # Prompt Shield
+│       ├── dlp/                      # Data Loss Prevention
+│       ├── model-router/             # Model Router
+│       ├── task-automation/          # Task Automation
+│       ├── events/                   # Event Engine
+│       ├── analytics/                # AI Analytics
+│       ├── quality/                  # Quality Evaluation
+│       ├── roi/                      # ROI Dashboard
+│       ├── agent-catalog/            # Agent Catalog
+│       ├── model-catalog/            # Model Catalog
 │       │   │   ├── layout.tsx                # Root layout
 │       │   │   ├── dashboard/                # Executive Dashboard
 │       │   │   ├── governance/               # AI Governance
@@ -221,7 +238,11 @@ ai-gos/
 │   ├── workflow-runtime/       # Workflow Runtime (Go)
 │   ├── prompt-runtime/         # Prompt Runtime (Go)
 │   ├── connector-hub/          # Enterprise Connectors (Go)
-│   └── data-layer/             # Enterprise Data Layer (Go)
+│   ├── data-layer/             # Enterprise Data Layer (Go)
+│   ├── identity/               # Identity & Access (Go) [NEW]
+│   ├── analytics/              # Analytics & Intelligence (Go) [NEW]
+│   ├── marketplace/            # Marketplace Backend (Go) [NEW]
+│   └── event-engine/           # Event Engine (Go) [NEW]
 │       └── migrations/         # SQL migrations
 │
 ├── pkg/
@@ -241,7 +262,7 @@ ai-gos/
 │   └── gen.sh                  # Protobuf generation script
 │
 ├── infra/
-│   ├── k8s/                    # Kubernetes manifests (12 services)
+│   ├── k8s/                    # Kubernetes manifests (16 services)
 │   ├── terraform/              # AWS infrastructure (EKS, RDS, Redis)
 │   ├── envoy.yaml              # Envoy gateway configuration
 │   ├── prometheus/             # Prometheus scrape config
@@ -249,13 +270,13 @@ ai-gos/
 │   └── otel/                   # OpenTelemetry collector config
 │
 ├── .github/workflows/          # CI/CD pipeline
-├── docker-compose.yml          # 23 containers
+├── docker-compose.yml          # 27 containers (16 services + 4 DB + 4 monitoring + gateway + frontend)
 ├── Dockerfile                  # Multi-stage Go build
 ├── Dockerfile.frontend         # Next.js production build
 ├── Makefile                    # Convenience commands
 ├── ROADMAP.md                  # Implementation roadmap
 ├── DOCUMENTATION.md            # This file
-└── go.work                     # Go workspace (12 modules)
+└── go.work                     # Go workspace (16 modules)
 ```
 
 ---
@@ -264,31 +285,44 @@ ai-gos/
 
 ### 4.1 Page Routes
 
-| Route | Page | Access | Auth Required |
+| Route | Page | Domain | Auth Required |
 |-------|------|--------|---------------|
 | `/` | Landing / Hero | Public | No |
 | `/auth/signin` | Sign In | Public | No |
-| `/dashboard` | Executive Dashboard | Protected | Yes |
-| `/governance` | AI Governance | Protected | Yes |
-| `/compliance` | Compliance Center | Protected | Yes |
-| `/risks` | Risk Center | Protected | Yes |
-| `/policies` | Policy Engine | Protected | Yes |
-| `/audit` | Audit Center | Protected | Yes |
-| `/security` | AI Security Center | Protected | Yes |
-| `/trust` | Trust Center | Protected | Yes |
-| `/identity` | Identity Management | Protected | Yes |
-| `/discovery` | AI Discovery | Protected | Yes |
-| `/inventory` | AI Inventory | Protected | Yes |
-| `/registry` | AI Registry | Protected | Yes |
-| `/marketplace` | AI Marketplace | Protected | Yes |
-| `/cost` | Cost Management | Protected | Yes |
-| `/optimize` | Performance / Optimize | Protected | Yes |
-| `/observability` | Observability | Protected | Yes |
-| `/workflows` | Workflow Engine | Protected | Yes |
-| `/agents` | Agent Management | Protected | Yes |
-| `/prompts` | Prompt Management | Protected | Yes |
-| `/model-runtime` | Model Runtime | Protected | Yes |
-| `/copilot` | AI Copilot Chat | Protected | Yes |
+| `/dashboard` | Executive Dashboard | Core | Yes |
+| `/discovery` | AI Discovery | Core | Yes |
+| `/inventory` | AI Inventory | Core | Yes |
+| `/registry` | AI Registry | Core | Yes |
+| `/policies` | Policy Engine | Core | Yes |
+| `/identity` | Identity & Access | Core | Yes |
+| `/governance` | AI Governance | Governance | Yes |
+| `/lifecycle` | AI Lifecycle Management | Governance | Yes |
+| `/compliance` | Compliance Center | Governance | Yes |
+| `/risks` | Risk Center | Governance | Yes |
+| `/audit` | Audit Center | Governance | Yes |
+| `/human-oversight` | Human Oversight | Governance | Yes |
+| `/security` | AI Security Center | Security | Yes |
+| `/firewall` | AI Firewall | Security | Yes |
+| `/prompt-shield` | Prompt Shield | Security | Yes |
+| `/dlp` | Data Loss Prevention | Security | Yes |
+| `/trust` | Trust Center | Security | Yes |
+| `/agents` | Agent Mesh | Orchestrator | Yes |
+| `/workflows` | Workflow Engine | Orchestrator | Yes |
+| `/model-router` | Model Router | Orchestrator | Yes |
+| `/task-automation` | Task Automation | Orchestrator | Yes |
+| `/events` | Event Engine | Orchestrator | Yes |
+| `/model-runtime` | Model Runtime | Orchestrator | Yes |
+| `/prompts` | Prompt Library | Marketplace | Yes |
+| `/marketplace` | Integration Hub | Marketplace | Yes |
+| `/agent-catalog` | Agent Catalog | Marketplace | Yes |
+| `/model-catalog` | Model Catalog | Marketplace | Yes |
+| `/cost` | Cost Management | Intelligence | Yes |
+| `/optimize` | Performance / Optimize | Intelligence | Yes |
+| `/observability` | Observability | Intelligence | Yes |
+| `/analytics` | AI Analytics | Intelligence | Yes |
+| `/quality` | Quality Evaluation | Intelligence | Yes |
+| `/roi` | Business ROI Dashboards | Intelligence | Yes |
+| `/copilot` | AI Copilot Chat | Copilot | Yes |
 
 ### 4.2 Component Architecture
 
@@ -333,19 +367,25 @@ Layout
 
 ### 5.1 Service Table
 
-| Service | Package | REST | gRPC | Language | Database |
-|---------|---------|------|------|----------|----------|
-| Inventory | `inventory-service` | `:8080` | `:50051` | Go | PostgreSQL |
-| Discovery | `discovery-service` | `:8081` | `:50052` | Go | Memory |
-| Policy | `policy-service` | `:8082` | `:50053` | Go | Memory |
-| Audit | `audit-service` | `:8083` | `:50054` | Go | PostgreSQL |
-| Security | `security-runtime` | `:8084` | `:50055` | Go | Memory |
-| Agent | `agent-runtime` | `:8085` | `:50056` | Go | Memory |
-| Model | `model-runtime` | `:8086` | `:50057` | Go | Memory |
-| Workflow | `workflow-runtime` | `:8087` | `:50058` | Go | Memory |
-| Prompt | `prompt-runtime` | `:8088` | `:50059` | Go | Memory |
-| Connector | `connector-hub` | `:8089` | `:50060` | Go | Memory |
-| Data | `data-layer` | `:8090` | `:50061` | Go | PostgreSQL |
+| Service | Package | REST | gRPC | Domain | Language | Database |
+|---------|---------|------|------|--------|----------|----------|
+| Inventory | `inventory-service` | `:8080` | `:50051` | Core | Go | PostgreSQL |
+| Discovery | `discovery-service` | `:8081` | `:50052` | Core | Go | Memory |
+| Policy | `policy-service` | `:8082` | `:50053` | Core+Governance | Go | Memory |
+| Audit | `audit-service` | `:8083` | `:50054` | Governance | Go | PostgreSQL |
+| Security | `security-runtime` | `:8084` | `:50055` | Security | Go | Memory |
+| Agent | `agent-runtime` | `:8085` | `:50056` | Orchestrator | Go | Memory |
+| Model | `model-runtime` | `:8086` | `:50057` | Orchestrator | Go | Memory |
+| Workflow | `workflow-runtime` | `:8087` | `:50058` | Orchestrator | Go | Memory |
+| Prompt | `prompt-runtime` | `:8088` | `:50059` | Orchestrator+Mkt | Go | Memory |
+| Connector | `connector-hub` | `:8089` | `:50060` | Marketplace | Go | Memory |
+| Data | `data-layer` | `:8090` | `:50061` | Core | Go | PostgreSQL |
+| Identity | `identity-service` | `:8091` | `:51051` | Core | Go | Memory |
+| Analytics | `analytics-service` | `:8092` | `:51052` | Intelligence | Go | Memory |
+| Marketplace | `marketplace-service` | `:8093` | `:51053` | Marketplace | Go | Memory |
+| Event Engine | `event-engine-service` | `:8094` | `:51054` | Orchestrator | Go | Memory |
+
+**Total: 16 Go microservices across 7 platform domains**
 
 ### 5.2 Common Service Pattern
 
@@ -378,6 +418,10 @@ services/<name>/
 | Model | 10 models | GPT-4o, Claude-3.5, Gemini-Ultra, Llama-3.1 |
 | Workflow | 10 workflows | Data Pipeline, Compliance Scan, Risk Assessment |
 | Prompt | 12 prompt templates | System, Code, Guardrail, Format, Chat |
+| Identity | 7 users, 5 roles | RBAC, API keys, service accounts |
+| Analytics | 24 metrics | Cost, performance, quality, ROI dashboards |
+| Marketplace | 5 agents, 5 models, 4 integrations | Agent/model catalogs, popular items |
+| Event Engine | 25 events, 4 rules, 2 webhooks | Event bus, pub/sub, rule engine |
 | Connector | 18 connectors | OpenAI, Anthropic, Azure, AWS, GCP, SAP, Salesforce |
 | Data Layer | 80+ entities across 8 tables | Knowledge, Models, Agents, Prompts, VDBs |
 
@@ -510,6 +554,10 @@ http://localhost:3000/api/v1/workflows/...   → workflow-runtime:8087
 http://localhost:3000/api/v1/prompts/...     → prompt-runtime:8088
 http://localhost:3000/api/v1/connectors/...  → connector-hub:8089
 http://localhost:3000/api/v1/data/...        → data-layer:8090
+http://localhost:3000/api/v1/identity/...    → identity:8091
+http://localhost:3000/api/v1/analytics/...   → analytics:8092
+http://localhost:3000/api/v1/marketplace/... → marketplace:8093
+http://localhost:3000/api/v1/events/...      → event-engine:8094
 ```
 
 ---
@@ -537,7 +585,7 @@ make docker-down
 The CI/CD pipeline (`.github/workflows/ci.yml`) has 5 stages:
 
 1. **Lint** — Go vet, frontend linting
-2. **Build Go** — Compile all 12 services
+2. **Build Go** — Compile all 16 services
 3. **Build Frontend** — Next.js production build
 4. **Security Scan** — Trivy vulnerability scanner
 5. **Docker** — Build & push to GHCR (main branch only)
@@ -662,7 +710,7 @@ All Go services use structured JSON logging via `pkg/shared/telemetry.go`:
 - **Dev Login:** Credentials provider (admin@ai-gos.io)
 - **Production:** GitHub OAuth or Auth0/SSO
 - **Session:** JWT stored in HTTP-only cookies
-- **Middleware:** Route protection on all 22 dashboard pages
+- **Middleware:** Route protection on all 35 dashboard pages
 
 ### 10.2 Security Runtime
 

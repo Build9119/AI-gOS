@@ -2,11 +2,15 @@ go 1.26.5
 
 use (
   ./services/agent-runtime
+  ./services/analytics
   ./services/audit
   ./services/connector-hub
   ./services/data-layer
   ./services/discovery
+  ./services/event-engine
+  ./services/identity
   ./services/inventory
+  ./services/marketplace
   ./services/model-runtime
   ./services/policy
   ./services/prompt-runtime
