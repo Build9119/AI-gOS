@@ -16,6 +16,7 @@ use (
   ./services/prompt-runtime
   ./services/security-runtime
   ./services/workflow-runtime
+  ./pkg/integrations
   ./pkg/protos
   ./pkg/shared
 )

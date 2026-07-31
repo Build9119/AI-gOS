@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/ai-gos/identity-service/internal/db"
+	"github.com/ai-gos/integrations"
 )
 
 type RestHandler struct {
@@ -23,6 +24,15 @@ func (h *RestHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/identity/roles", h.listRoles)
 	mux.HandleFunc("GET /api/v1/identity/api-keys", h.listAPIKeys)
 	mux.HandleFunc("GET /api/v1/identity/stats", h.getStats)
+	mux.HandleFunc("GET /api/v1/identity/id-providers", h.listIDProviders)
+}
+
+// listIDProviders returns the certified identity-provider integrations
+// (Okta, Ping, Keycloak, Entra ID) backed by OIDC / SAML 2.0 / SCIM.
+func (h *RestHandler) listIDProviders(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]interface{}{
+		"id_providers": integrations.WellKnownIDPs(),
+	})
 }
 
 func (h *RestHandler) health(w http.ResponseWriter, r *http.Request) {

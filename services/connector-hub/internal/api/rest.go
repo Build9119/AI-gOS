@@ -5,6 +5,8 @@ import (
 	"log"
 	"net/http"
 	"strings"
+
+	"github.com/ai-gos/integrations"
 )
 
 // RESTHandler holds dependencies for the REST API.
@@ -39,6 +41,8 @@ func (h *RESTHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("/api/v1/connectors", h.handleConnectors)
 	mux.HandleFunc("/api/v1/connectors/", h.handleConnectorsPath)
 	mux.HandleFunc("/api/v1/connectors/health", h.handleHealth)
+	mux.HandleFunc("/api/v1/integrations", h.handleIntegrations)
+	mux.HandleFunc("/api/v1/integrations/", h.handleIntegrationsPath)
 }
 
 // handleConnectors handles /api/v1/connectors (no trailing path).
@@ -178,4 +182,41 @@ func (h *RESTHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"service":   "connector-hub",
 		"version":   "0.1.0",
 	})
+}
+
+// handleIntegrations handles /api/v1/integrations (full catalog + summary).
+func (h *RESTHandler) handleIntegrations(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"integrations": h.svc.ListIntegrationCatalog(),
+		"summary":      h.svc.IntegrationCatalogSummary(),
+	})
+}
+
+// handleIntegrationsPath handles sub-paths under /api/v1/integrations/.
+func (h *RESTHandler) handleIntegrationsPath(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	path := strings.TrimPrefix(r.URL.Path, "/api/v1/integrations/")
+	switch {
+	case path == "certified":
+		writeJSON(w, http.StatusOK, map[string]any{
+			"integrations": h.svc.ListCertifiedIntegrations(),
+		})
+	case path == "summary":
+		writeJSON(w, http.StatusOK, map[string]any{
+			"summary": h.svc.IntegrationCatalogSummary(),
+		})
+	default:
+		// /api/v1/integrations/{category}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"category":    path,
+			"integrations": h.svc.ListIntegrationsByCategory(integrations.Category(path)),
+		})
+	}
 }

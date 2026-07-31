@@ -29,6 +29,11 @@ func (s *MemoryStore) Seed() {
 		{"Access Control Policy", "SOC 2", "low", "draft", []string{"New User", "Role Change"}},
 		{"Bias Mitigation", "ISO 42001", "high", "active", []string{"Training Run", "Eval Complete"}},
 		{"Shadow AI Prevention", "CCPA", "medium", "active", []string{"Unapproved API", "New Endpoint"}},
+		{"ISMS Access Control", "ISO 27001", "high", "active", []string{"New User", "Role Change", "API Change"}},
+		{"Logging & Monitoring", "NIST CSF", "medium", "active", []string{"Telemetry Gap", "Anomaly Score > 70"}},
+		{"PHI Processing Safeguards", "HIPAA", "critical", "active", []string{"PHI Detected", "Data Export"}},
+		{"Cardholder Data Protection", "PCI DSS", "critical", "active", []string{"Card Data Detected", "Transaction Event"}},
+		{"India DPDP Consent & Rights", "DPDP Act", "medium", "active", []string{"Data Export", "PII Detected", "New User"}},
 	}
 	for i, e := range entries {
 		id := fmt.Sprintf("pol-%08x", i+1)

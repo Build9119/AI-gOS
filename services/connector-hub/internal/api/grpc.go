@@ -6,16 +6,18 @@ import (
 	"time"
 
 	"github.com/ai-gos/connector-hub/internal/db"
+	"github.com/ai-gos/integrations"
 )
 
 // ConnectorService defines the business logic interface for connector operations.
 type ConnectorService struct {
-	store *db.MemoryStore
+	store    *db.MemoryStore
+	registry *integrations.Registry
 }
 
 // NewConnectorService creates a new service backed by the given store.
 func NewConnectorService(store *db.MemoryStore) *ConnectorService {
-	return &ConnectorService{store: store}
+	return &ConnectorService{store: store, registry: integrations.NewRegistry()}
 }
 
 // ListConnectors returns all connectors in the store.
@@ -51,6 +53,26 @@ func (s *ConnectorService) ListDiscoveryResults(source, assetType string) []db.D
 // GetShadowAI returns all shadow AI findings.
 func (s *ConnectorService) GetShadowAI() []db.ShadowAIFinding {
 	return s.store.ShadowAI
+}
+
+// ListIntegrationCatalog returns the full enterprise integration registry.
+func (s *ConnectorService) ListIntegrationCatalog() []integrations.Integration {
+	return s.registry.All()
+}
+
+// IntegrationCatalogSummary returns per-category counts for dashboards.
+func (s *ConnectorService) IntegrationCatalogSummary() map[string]int {
+	return s.registry.Summary()
+}
+
+// ListIntegrationsByCategory filters the catalog by an ecosystem category.
+func (s *ConnectorService) ListIntegrationsByCategory(c integrations.Category) []integrations.Integration {
+	return s.registry.ByCategory(c)
+}
+
+// ListCertifiedIntegrations returns only production-ready integrations.
+func (s *ConnectorService) ListCertifiedIntegrations() []integrations.Integration {
+	return s.registry.Certified()
 }
 
 // RunScan simulates a scan for a given connector, updating its last scan timestamp and

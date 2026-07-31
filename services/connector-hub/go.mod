@@ -2,7 +2,12 @@ module github.com/ai-gos/connector-hub
 
 go 1.26.5
 
-require google.golang.org/grpc v1.82.1
+require (
+	github.com/ai-gos/integrations v0.0.0
+	google.golang.org/grpc v1.82.1
+)
+
+replace github.com/ai-gos/integrations => ../../pkg/integrations
 
 require (
 	golang.org/x/net v0.53.0 // indirect
