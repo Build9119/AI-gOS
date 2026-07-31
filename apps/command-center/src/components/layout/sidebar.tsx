@@ -6,11 +6,13 @@ import { cn } from "@/lib/utils";
 import { useState } from "react";
 import {
   LayoutDashboard, Shield, AlertTriangle, ClipboardCheck, FileCheck,
-  Lock, BadgeCheck, Key,
+  Lock, BadgeCheck, Key, Flame, ShieldAlert, FileScan,
   Search, Database, BookOpen, ShoppingCart,
   DollarSign, Activity, BarChart3, Workflow,
-  Bot, MessageSquare, Cpu,
-  ChevronDown, ChevronRight, MessageSquareText,
+  Bot, MessageSquare, Cpu, Route, Clock, Radio,
+  PieChart, TrendingUp, Award, Sparkles,
+  Blocks, Box, Library, Puzzle,
+  ChevronDown, ChevronRight, MessageSquareText, RefreshCw, Eye,
 } from "lucide-react";
 
 interface NavSection {
@@ -20,47 +22,65 @@ interface NavSection {
 
 const navSections: NavSection[] = [
   {
-    title: "AI Governance",
+    title: "AI-GOS Core",
     items: [
-      { id: "governance", label: "Governance", url: "/governance", icon: Shield },
-      { id: "compliance", label: "Compliance", url: "/compliance", icon: ClipboardCheck },
-      { id: "risks", label: "Risk", url: "/risks", icon: AlertTriangle },
-      { id: "policies", label: "Policy Engine", url: "/policies", icon: FileCheck },
-      { id: "audit", label: "Audit Center", url: "/audit", icon: BookOpen },
-    ],
-  },
-  {
-    title: "AI Security",
-    items: [
-      { id: "security", label: "Security", url: "/security", icon: Lock },
-      { id: "trust", label: "Trust Center", url: "/trust", icon: BadgeCheck },
-      { id: "identity", label: "Identity", url: "/identity", icon: Key },
-    ],
-  },
-  {
-    title: "AI Discovery",
-    items: [
+      { id: "dashboard", label: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
       { id: "discovery", label: "Discovery", url: "/discovery", icon: Search },
       { id: "inventory", label: "Inventory", url: "/inventory", icon: Database },
       { id: "registry", label: "Registry", url: "/registry", icon: BookOpen },
-      { id: "marketplace", label: "Marketplace", url: "/marketplace", icon: ShoppingCart },
+      { id: "policies", label: "Policy Engine", url: "/policies", icon: FileCheck },
+      { id: "identity", label: "Identity & Access", url: "/identity", icon: Key },
     ],
   },
   {
-    title: "AI Operations",
+    title: "AI-GOS Governance",
     items: [
-      { id: "cost", label: "Cost Management", url: "/cost", icon: DollarSign },
+      { id: "governance", label: "Governance", url: "/governance", icon: Shield },
+      { id: "lifecycle", label: "Lifecycle", url: "/lifecycle", icon: RefreshCw },
+      { id: "compliance", label: "Compliance", url: "/compliance", icon: ClipboardCheck },
+      { id: "risks", label: "Risk Center", url: "/risks", icon: AlertTriangle },
+      { id: "audit", label: "Audit Center", url: "/audit", icon: BookOpen },
+      { id: "human-oversight", label: "Human Oversight", url: "/human-oversight", icon: Eye },
+    ],
+  },
+  {
+    title: "AI-GOS Security",
+    items: [
+      { id: "security", label: "Security Center", url: "/security", icon: Lock },
+      { id: "firewall", label: "AI Firewall", url: "/firewall", icon: Flame },
+      { id: "prompt-shield", label: "Prompt Shield", url: "/prompt-shield", icon: ShieldAlert },
+      { id: "dlp", label: "Data Loss Prevention", url: "/dlp", icon: FileScan },
+      { id: "trust", label: "Trust Center", url: "/trust", icon: BadgeCheck },
+    ],
+  },
+  {
+    title: "AI-GOS Orchestrator",
+    items: [
+      { id: "agents", label: "Agent Mesh", url: "/agents", icon: Bot },
+      { id: "workflows", label: "Workflow Designer", url: "/workflows", icon: Workflow },
+      { id: "model-router", label: "Model Router", url: "/model-router", icon: Route },
+      { id: "task-automation", label: "Task Automation", url: "/task-automation", icon: Clock },
+      { id: "events", label: "Event Engine", url: "/events", icon: Radio },
+    ],
+  },
+  {
+    title: "AI-GOS Intelligence",
+    items: [
+      { id: "analytics", label: "AI Analytics", url: "/analytics", icon: PieChart },
+      { id: "cost", label: "Cost Optimization", url: "/cost", icon: DollarSign },
       { id: "optimize", label: "Performance", url: "/optimize", icon: BarChart3 },
+      { id: "quality", label: "Quality Eval", url: "/quality", icon: Award },
+      { id: "roi", label: "ROI Dashboards", url: "/roi", icon: TrendingUp },
       { id: "observability", label: "Observability", url: "/observability", icon: Activity },
-      { id: "workflows", label: "Workflow Engine", url: "/workflows", icon: Workflow },
     ],
   },
   {
-    title: "AI Management",
+    title: "AI-GOS Marketplace",
     items: [
-      { id: "agents", label: "Agent Management", url: "/agents", icon: Bot },
-      { id: "prompts", label: "Prompt Management", url: "/prompts", icon: MessageSquare },
-      { id: "model-runtime", label: "Model Runtime", url: "/model-runtime", icon: Cpu },
+      { id: "agent-catalog", label: "Agent Catalog", url: "/agent-catalog", icon: Blocks },
+      { id: "model-catalog", label: "Model Catalog", url: "/model-catalog", icon: Box },
+      { id: "prompts", label: "Prompt Library", url: "/prompts", icon: MessageSquare },
+      { id: "marketplace", label: "Integration Hub", url: "/marketplace", icon: Puzzle },
     ],
   },
 ];
@@ -91,7 +111,6 @@ export function Sidebar() {
       onMouseLeave={() => setExpanded(false)}
     >
       <div className="relative h-full glass-strong flex flex-col">
-        {/* Logo */}
         <div className="flex items-center h-16 px-4 border-b border-border/50">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative flex-shrink-0">
@@ -103,13 +122,12 @@ export function Sidebar() {
             {expanded && (
               <div className="overflow-hidden transition-all duration-200">
                 <p className="text-sm font-semibold text-foreground whitespace-nowrap">AI-GOS</p>
-                <p className="text-[10px] text-muted-foreground whitespace-nowrap">Governance OS</p>
+                <p className="text-[10px] text-muted-foreground whitespace-nowrap">Enterprise AI OS</p>
               </div>
             )}
           </div>
         </div>
 
-        {/* Navigation with grouped sections */}
         <nav className="flex-1 py-3 px-3 overflow-y-auto space-y-1">
           {navSections.map((section) => {
             const sectionActive = section.items.some(i => isActive(i.url));
@@ -164,7 +182,6 @@ export function Sidebar() {
             );
           })}
 
-          {/* Copilot */}
           <div className="pt-3 mt-3 border-t border-border/50">
             <Link
               href="/copilot"
@@ -181,7 +198,6 @@ export function Sidebar() {
           </div>
         </nav>
 
-        {/* Footer */}
         <div className="p-4 border-t border-border/50">
           <div className="flex items-center gap-3 px-2">
             <div className="relative flex-shrink-0">

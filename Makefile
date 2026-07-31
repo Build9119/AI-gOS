@@ -18,7 +18,7 @@ build-frontend:
 	cd apps/command-center && pnpm build
 
 # ─── Backend ─────────────────────────────────────────────────────────────────
-SERVICES = inventory discovery policy audit security-runtime agent-runtime model-runtime workflow-runtime prompt-runtime connector-hub data-layer
+SERVICES = inventory discovery policy audit security-runtime agent-runtime model-runtime workflow-runtime prompt-runtime connector-hub data-layer identity analytics marketplace event-engine
 
 build-service-%:
 	cd services/$* && CGO_ENABLED=0 go build -o bin/service ./cmd/...

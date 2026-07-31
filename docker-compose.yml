@@ -85,6 +85,28 @@ services:
     depends_on: { postgres: { condition: service_healthy } }
     <<: *default-logging
 
+  identity:
+    build: { dockerfile: services/identity/Dockerfile, context: . }
+    ports: ["8091:8091", "51051:51051"]
+    depends_on: { postgres: { condition: service_healthy } }
+    <<: *default-logging
+
+  analytics:
+    build: { dockerfile: services/analytics/Dockerfile, context: . }
+    ports: ["8092:8092", "51052:51052"]
+    <<: *default-logging
+
+  marketplace:
+    build: { dockerfile: services/marketplace/Dockerfile, context: . }
+    ports: ["8093:8093", "51053:51053"]
+    depends_on: { postgres: { condition: service_healthy } }
+    <<: *default-logging
+
+  event-engine:
+    build: { dockerfile: services/event-engine/Dockerfile, context: . }
+    ports: ["8094:8094", "51054:51054"]
+    <<: *default-logging
+
   frontend:
     build: { dockerfile: Dockerfile.frontend, context: . }
     ports: ["3000:3000"]
