@@ -23,7 +23,12 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: "${{ env.NODE_VERSION }}" }
-      - run: go vet ./pkg/...
+      - name: Vet all Go workspace modules
+        run: |
+          for mod in $(sed -n 's/^  \.\/\(.*\)/\1/p' go.work); do
+            echo "Vetting $mod..."
+            (cd "$mod" && go vet ./...)
+          done
       - run: cd apps/command-center && pnpm lint 2>/dev/null || echo "No linter configured"
 
   # ── Build Go Services ──────────────────────────────────────────────
@@ -33,9 +38,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: "${{ env.GO_VERSION }}" }
-      - name: Build all 12 services
+      - name: Build all 16 services
         run: |
-          services="inventory discovery policy audit security-runtime agent-runtime model-runtime workflow-runtime prompt-runtime connector-hub data-layer"
+          services="inventory discovery policy audit security-runtime agent-runtime model-runtime workflow-runtime prompt-runtime connector-hub data-layer identity analytics marketplace event-engine"
           for svc in $services; do
             echo "Building $svc..."
             GOWORK="${{ github.workspace }}/go.work" go build -o /dev/null ./services/$svc/cmd/...
@@ -87,7 +92,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build & push service images
         run: |
-          services="inventory discovery policy audit security-runtime agent-runtime model-runtime workflow-runtime prompt-runtime connector-hub data-layer"
+          services="inventory discovery policy audit security-runtime agent-runtime model-runtime workflow-runtime prompt-runtime connector-hub data-layer identity analytics marketplace event-engine"
           for svc in $services; do
             docker build --build-arg SERVICE=$svc \
               -t $REGISTRY/ai-gos/$svc:$IMAGE_TAG \
