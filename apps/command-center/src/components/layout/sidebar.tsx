@@ -7,7 +7,7 @@ import { useState } from "react";
 import {
   LayoutDashboard, Shield, AlertTriangle, ClipboardCheck, FileCheck,
   Lock, BadgeCheck, Key,
-  Search, Database, BookOpen, ShoppingCart,
+  Search, Database, BookOpen, ShoppingCart, Plug,
   DollarSign, Activity, BarChart3, Workflow,
   Bot, MessageSquare, Cpu,
   ChevronDown, ChevronRight, MessageSquareText,
@@ -42,6 +42,7 @@ const navSections: NavSection[] = [
     items: [
       { id: "discovery", label: "Discovery", url: "/discovery", icon: Search },
       { id: "inventory", label: "Inventory", url: "/inventory", icon: Database },
+      { id: "integrations", label: "Integrations", url: "/integrations", icon: Plug },
       { id: "registry", label: "Registry", url: "/registry", icon: BookOpen },
       { id: "marketplace", label: "Marketplace", url: "/marketplace", icon: ShoppingCart },
     ],

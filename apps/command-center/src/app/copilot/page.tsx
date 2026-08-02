@@ -1,27 +1,23 @@
 "use client";
 
 import { AppPage } from "@/components/layout/app-page";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useState, useRef, useEffect } from "react";
-import { Send, Bot, Sparkles } from "lucide-react";
+import { Send, Bot, Sparkles, Download, FileText, TrendingUp } from "lucide-react";
+import { inventory, CopilotResponse } from "@/lib/api";
+import {
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, AreaChart, Area,
+} from "recharts";
 
 const suggestions = [
+  "Show me every high-risk AI model in Finance",
+  "Generate an ISO 42001 audit report",
   "What's my current risk posture?",
   "Show compliance status",
+  "What is my AI spend and ROI?",
   "List all AI assets",
-  "Generate governance report",
-  "Any security incidents?",
 ];
-
-const apiResponses: Record<string, string> = {
-  risk: "Based on current analysis, your enterprise AI risk score is **72/100** — a **stable** trend. Key areas to address: Data privacy, Model bias, Shadow AI. I recommend scheduling a governance review.",
-  compliance: "Your compliance posture shows **5/9** frameworks fully compliant. **EU AI Act** needs attention (58%). Would you like me to generate an action plan?",
-  asset: "You have **24** AI assets across **7** departments. **12** are active, **7** shadow AI instances detected. The highest-risk asset is **Atlas-GPT**.",
-  optimize: "Here are your top optimization opportunities:\n\n• **GPU Rightsizing** — Potential savings of **$12,500/mo** by right-sizing GPU allocations\n• **Model Distillation** — Replace full-size models with distilled variants to save **$8,200/mo**\n• **Prompt Optimization** — Reduce token costs by **$5,400/mo** with shorter prompts\n• **Cache Strategy** — Semantic caching can save **$4,100/mo** on repeated queries\n\nWould you like me to implement any of these optimizations?",
-  cost: "Your **monthly AI spend** is **$164K** across 7 departments. Budget utilization is at **78%**.\n\n**By Department:**\n• Engineering: $42.5K (85% of budget)\n• Finance: $31.5K (90% of budget)\n• Product: $28.7K (82% of budget)\n• Operations: $22.3K (74% of budget)\n• Marketing: $18.2K (73% of budget)\n• Legal: $12.1K (81% of budget)\n• HR: $8.9K (74% of budget)\n\n**Savings realized this month: $37.8K.** Potential additional savings of $33.6K identified.",
-  default: "I'm analyzing your AI governance posture. Here's what I can help with:\n\n• **Risk Assessment** — Get real-time risk scores and mitigation recommendations\n• **Compliance Status** — View your compliance posture across all frameworks\n• **Asset Discovery** — Explore your AI asset inventory\n• **Policy Management** — Review and enforce governance policies\n• **Cost Analysis** — Track AI spend and identify savings\n• **Optimization** — Find opportunities to reduce costs and improve performance\n\nWhat would you like to explore?",
-};
 
 function Markdown({ text }: { text: string }) {
   const html = text
@@ -31,9 +27,103 @@ function Markdown({ text }: { text: string }) {
   return <span dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
+function ResultTable({ resp }: { resp: CopilotResponse }) {
+  if (!resp.rows?.length || !resp.columns?.length) return null;
+  return (
+    <div className="mt-3 overflow-x-auto rounded-xl border border-border/50">
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="text-[10px] uppercase tracking-wider text-muted-foreground border-b border-border/50 bg-accent/30">
+            {resp.columns.map((c) => <th key={c} className="text-left py-2 px-3 font-medium whitespace-nowrap">{c.replace(/_/g, " ")}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {resp.rows.map((row, i) => (
+            <tr key={i} className="border-b border-border/30 last:border-0 hover:bg-accent/20 transition-colors">
+              {resp.columns!.map((c) => (
+                <td key={c} className="py-2 px-3 whitespace-nowrap text-muted-foreground">
+                  {typeof row[c] === "number" && c.includes("risk") ? (
+                    <span className={Number(row[c]) >= 70 ? "text-red-400 font-medium" : Number(row[c]) >= 50 ? "text-amber-400" : "text-emerald-500"}>
+                      {Number(row[c]).toFixed(0)}
+                    </span>
+                  ) : String(row[c])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ResultChart({ resp }: { resp: CopilotResponse }) {
+  if (!resp.chart_type || !resp.rows?.length) return null;
+  if (resp.chart_type === "bar") {
+    const data = resp.rows.map((r) => ({ name: String(r[resp.columns?.[0] || "asset"]), value: Number(r.risk_score ?? r.count ?? 0) }));
+    return (
+      <div className="mt-3 h-44">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data}>
+            <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" vertical={false} />
+            <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} interval={0} angle={-20} textAnchor="end" height={40} />
+            <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+            <Tooltip />
+            <Bar dataKey="value" radius={[4,4,0,0]} fill="#ef4444" fillOpacity={0.75} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
+  if (resp.chart_type === "area") {
+    const data = resp.rows.map((r) => ({ name: String(r[resp.columns?.[0] || "month"]), value: Number(String(r[resp.columns?.[1] || "spend"]).replace(/[$,]/g, "")) }));
+    return (
+      <div className="mt-3 h-44">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data}>
+            <defs><linearGradient id="copilotArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00d4ff" stopOpacity={0.3} /></linearGradient></defs>
+            <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="3 3" />
+            <XAxis dataKey="name" tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+            <YAxis tick={{ fontSize: 9, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
+            <Tooltip />
+            <Area type="monotone" dataKey="value" stroke="#00d4ff" fill="url(#copilotArea)" strokeWidth={2} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  }
+  return null;
+}
+
+function AuditReport({ resp }: { resp: CopilotResponse }) {
+  if (!resp.report) return null;
+  const download = () => {
+    const blob = new Blob([resp.report!], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(resp.data?.framework || "audit")}-report.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <div className="mt-3">
+      <div className="flex items-center justify-between mb-2">
+        <Badge variant="purple" className="gap-1"><FileText className="w-3 h-3" /> Audit Report</Badge>
+        <button onClick={download} className="flex items-center gap-1 text-[11px] text-electric hover:underline">
+          <Download className="w-3 h-3" /> Download .txt
+        </button>
+      </div>
+      <pre className="text-[11px] leading-relaxed text-foreground/80 bg-accent/20 border border-border/50 rounded-xl p-4 overflow-x-auto whitespace-pre-wrap max-h-80 overflow-y-auto">
+        {resp.report}
+      </pre>
+    </div>
+  );
+}
+
 export default function CopilotPage() {
-  const [messages, setMessages] = useState<Array<{ role: string; content: string }>>([
-    { role: "assistant", content: apiResponses.default },
+  const [messages, setMessages] = useState<Array<{ role: string; content: string; resp?: CopilotResponse }>>([
+    { role: "assistant", content: "I'm your AI governance control plane. Ask me to analyze risk, generate audit reports, or drill into any part of your AI estate.\n\nTry: \"Show me every high-risk AI model in Finance\" or \"Generate an ISO 42001 audit report\"." },
   ]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -49,23 +139,17 @@ export default function CopilotPage() {
     setInput("");
     setMessages(prev => [...prev, { role: "user", content: text }]);
     setIsTyping(true);
-
-    const lower = text.toLowerCase();
-    let response = apiResponses.default;
-    if (lower.includes("risk")) response = apiResponses.risk;
-    else if (lower.includes("compliance")) response = apiResponses.compliance;
-    else if (lower.includes("asset") || lower.includes("inventory")) response = apiResponses.asset;
-    else if (lower.includes("optimize") || lower.includes("optimization") || lower.includes("performance")) response = apiResponses.optimize;
-    else if (lower.includes("cost") || lower.includes("spend") || lower.includes("budget") || lower.includes("savings")) response = apiResponses.cost;
-
-    setTimeout(() => {
-      setIsTyping(false);
-      setMessages(prev => [...prev, { role: "assistant", content: response }]);
-    }, 1000);
+    try {
+      const resp = await inventory.copilot(text);
+      setMessages(prev => [...prev, { role: "assistant", content: resp.summary || resp.report || "Done.", resp }]);
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "I couldn't reach the governance engine. The inventory service may be offline." }]);
+    }
+    setIsTyping(false);
   };
 
   return (
-    <AppPage title="AI Governance Copilot" subtitle="Your intelligent governance assistant">
+    <AppPage title="AI Governance Copilot" subtitle="Your natural-language control plane for AI governance">
       <Card className="flex flex-col h-[calc(100vh-12rem)]">
         <div ref={containerRef} className="flex-1 overflow-y-auto p-4 space-y-4">
           {messages.map((msg, i) => (
@@ -75,7 +159,7 @@ export default function CopilotPage() {
                   <Bot className="w-5 h-5 text-white" />
                 </div>
               )}
-              <div className={`max-w-[75%] p-4 ${msg.role === "user"
+              <div className={`max-w-[85%] p-4 ${msg.role === "user"
                 ? "bg-gradient-to-r from-electric/15 to-neon-purple/10 border border-electric/15 rounded-2xl rounded-br-sm"
                 : "glass border border-border/50 rounded-2xl rounded-bl-sm"
                 }`}>
@@ -83,6 +167,23 @@ export default function CopilotPage() {
                 <div className="text-sm text-foreground/80 leading-relaxed">
                   <Markdown text={msg.content} />
                 </div>
+                {msg.resp && (
+                  <>
+                    <ResultTable resp={msg.resp} />
+                    <ResultChart resp={msg.resp} />
+                    <AuditReport resp={msg.resp} />
+                    {msg.resp.follow_up?.length ? (
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {msg.resp.follow_up.map((s) => (
+                          <button key={s} onClick={() => sendMessage(s)}
+                            className="px-2.5 py-1 rounded-full text-[10px] border border-border/50 text-muted-foreground hover:text-electric hover:border-electric/30 transition-all">
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </>
+                )}
               </div>
               {msg.role === "user" && (
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-electric to-neon-purple flex items-center justify-center flex-shrink-0">
@@ -124,7 +225,7 @@ export default function CopilotPage() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === "Enter" && sendMessage()}
-              placeholder="Ask about governance, risks, compliance..."
+              placeholder="Ask about governance, risks, compliance, or generate a report..."
               className="flex-1 bg-transparent text-sm text-foreground placeholder-muted-foreground px-3 py-2 focus:outline-none"
               disabled={isTyping}
             />

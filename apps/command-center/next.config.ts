@@ -4,10 +4,14 @@ import path from "path";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: path.join(__dirname, "../.."),
+  allowedDevOrigins: ["*.monkeycode-ai.live"],
   async rewrites() {
     return [
       { source: "/api/v1/health", destination: "http://localhost:8080/api/v1/health" },
       { source: "/api/v1/stats", destination: "http://localhost:8080/api/v1/stats" },
+      { source: "/api/v1/insights", destination: "http://localhost:8080/api/v1/insights" },
+      { source: "/api/v1/kpi", destination: "http://localhost:8080/api/v1/kpi" },
+      { source: "/api/v1/copilot", destination: "http://localhost:8080/api/v1/copilot" },
       { source: "/api/v1/assets/:path*", destination: "http://localhost:8080/api/v1/assets/:path*" },
       { source: "/api/v1/discovery/:path*", destination: "http://localhost:8081/api/v1/discovery/:path*" },
       { source: "/api/v1/policies/:path*", destination: "http://localhost:8082/api/v1/policies/:path*" },
@@ -18,6 +22,7 @@ const nextConfig: NextConfig = {
       { source: "/api/v1/workflows/:path*", destination: "http://localhost:8087/api/v1/workflows/:path*" },
       { source: "/api/v1/prompts/:path*", destination: "http://localhost:8088/api/v1/prompts/:path*" },
       { source: "/api/v1/connectors/:path*", destination: "http://localhost:8089/api/v1/connectors/:path*" },
+      { source: "/api/v1/integrations/:path*", destination: "http://localhost:8089/api/v1/integrations/:path*" },
       { source: "/api/v1/data/:path*", destination: "http://localhost:8090/api/v1/data/:path*" },
     ];
   },

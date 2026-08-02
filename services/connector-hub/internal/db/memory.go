@@ -18,6 +18,22 @@ type Connector struct {
 	Category          string // "ai_provider", "cloud", "productivity", "devops", "data"
 }
 
+// Integration is a first-class enterprise integration with OAuth config support.
+type Integration struct {
+	ID             string                 `json:"id"`
+	Name           string                 `json:"name"`
+	Provider       string                 `json:"provider"`
+	Status         string                 `json:"status"` // connected, disconnected, error
+	Category       string                 `json:"category"`
+	Description    string                 `json:"description"`
+	Scope          []string               `json:"scope,omitempty"`
+	Config         map[string]interface{} `json:"config,omitempty"`
+	AssetsFound    int32                  `json:"assets_found"`
+	LastSync       string                 `json:"last_sync,omitempty"`
+	ConfigComplete bool                   `json:"config_complete"`
+	Health         string                 `json:"health"` // healthy, degraded, unknown
+}
+
 // DiscoveryResult represents an asset discovered during a connector scan.
 type DiscoveryResult struct {
 	ID           string
@@ -44,6 +60,7 @@ type MemoryStore struct {
 	Connectors       []Connector
 	DiscoveryResults []DiscoveryResult
 	ShadowAI         []ShadowAIFinding
+	Integrations     []Integration
 }
 
 // NewMemoryStore creates a store and seeds it.
@@ -150,4 +167,142 @@ func (s *MemoryStore) Seed() {
 			DetectedAt: detectedAt,
 		})
 	}
+
+	s.Integrations = []Integration{
+		{
+			ID: "int-m365", Name: "Microsoft 365", Provider: "microsoft", Category: "productivity",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 24,
+			Description: "Discover Copilot, M365 Copilot agents, and AI features across Exchange, Teams, and SharePoint.",
+			Scope:       []string{"Files.Read.All", "Group.Read.All", "User.Read.All", "Sites.Read.All", "ChannelMember.Read.All"},
+			Config:      map[string]interface{}{"tenant_id": "configured", "client_id": "configured", "client_secret": "configured"},
+			LastSync:    recent,
+		},
+		{
+			ID: "int-gws", Name: "Google Workspace", Provider: "google", Category: "productivity",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 18,
+			Description: "Discover Gemini for Workspace, Apps Script AI, and Vertex AI usage across Gmail, Drive, and Docs.",
+			Scope:       []string{"https://www.googleapis.com/auth/drive.readonly", "https://www.googleapis.com/auth/gmail.readonly"},
+			Config:      map[string]interface{}{"client_email": "configured", "private_key_id": "configured", "delegated_user": "configured"},
+			LastSync:    older,
+		},
+		{
+			ID: "int-azure", Name: "Azure", Provider: "microsoft", Category: "cloud",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 31,
+			Description: "Discover Azure OpenAI, Azure ML, and AI services across subscriptions and resource groups.",
+			Scope:       []string{"https://management.azure.com/.default"},
+			Config:      map[string]interface{}{"subscription_id": "configured", "tenant_id": "configured", "client_id": "configured"},
+			LastSync:    recent,
+		},
+		{
+			ID: "int-aws", Name: "AWS", Provider: "amazon", Category: "cloud",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 28,
+			Description: "Discover Bedrock, SageMaker, and AI/ML resources across AWS accounts and regions.",
+			Scope:       []string{"bedrock:ListModels", "sagemaker:ListNotebookInstances", "lambda:ListFunctions"},
+			Config:      map[string]interface{}{"role_arn": "configured", "external_id": "configured", "regions": "configured"},
+			LastSync:    recent,
+		},
+		{
+			ID: "int-slack", Name: "Slack", Provider: "slack", Category: "productivity",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 12,
+			Description: "Discover Slack AI, Workflow Builder automations, and app integrations across workspaces.",
+			Scope:       []string{"channels:read", "users:read", "team:read", "files:read"},
+			Config:      map[string]interface{}{"bot_token": "configured", "workspace_id": "configured"},
+			LastSync:    older,
+		},
+		{
+			ID: "int-gh", Name: "GitHub", Provider: "github", Category: "devops",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 21,
+			Description: "Discover Copilot usage, AI code agents, and prompt libraries across organizations and repos.",
+			Scope:       []string{"repo", "read:org", "copilot:read"},
+			Config:      map[string]interface{}{"personal_access_token": "configured", "organizations": "configured"},
+			LastSync:    recent,
+		},
+		{
+			ID: "int-okta", Name: "Okta", Provider: "okta", Category: "identity",
+			Status: "connected", ConfigComplete: true, Health: "healthy", AssetsFound: 9,
+			Description: "Discover AI apps, OAuth clients, and identity-based AI access across the Okta org.",
+			Scope:       []string{"okta.apps.read", "okta.users.read", "okta.groups.read"},
+			Config:      map[string]interface{}{"api_token": "configured", "okta_domain": "configured"},
+			LastSync:    older,
+		},
+	}
+}
+
+// ListIntegrations returns all enterprise integrations.
+func (s *MemoryStore) ListIntegrations() []Integration {
+	return s.Integrations
+}
+
+// GetIntegration returns a single integration by ID.
+func (s *MemoryStore) GetIntegration(id string) (*Integration, error) {
+	for i := range s.Integrations {
+		if s.Integrations[i].ID == id {
+			return &s.Integrations[i], nil
+		}
+	}
+	return nil, fmt.Errorf("integration %q not found", id)
+}
+
+// SaveIntegrationConfig persists partial configuration and marks config complete.
+func (s *MemoryStore) SaveIntegrationConfig(id string, cfg map[string]interface{}) (*Integration, error) {
+	integ, err := s.GetIntegration(id)
+	if err != nil {
+		return nil, err
+	}
+	if integ.Config == nil {
+		integ.Config = map[string]interface{}{}
+	}
+	for k, v := range cfg {
+		integ.Config[k] = v
+	}
+	complete := true
+	for _, v := range integ.Config {
+		if s, ok := v.(string); ok && (s == "" || s == "configured" || s == "REPLACE_ME") {
+			complete = false
+		}
+	}
+	if len(integ.Config) == 0 {
+		complete = false
+	}
+	integ.ConfigComplete = complete
+	return integ, nil
+}
+
+// ConnectIntegration marks an integration as connected and performs a sync.
+func (s *MemoryStore) ConnectIntegration(id string) (*Integration, error) {
+	integ, err := s.GetIntegration(id)
+	if err != nil {
+		return nil, err
+	}
+	integ.Status = "connected"
+	integ.Health = "healthy"
+	integ.LastSync = time.Now().UTC().Format(time.RFC3339)
+	if integ.AssetsFound == 0 {
+		integ.AssetsFound = int32(5 + time.Now().UnixNano()%15)
+	}
+	return integ, nil
+}
+
+// DisconnectIntegration marks an integration as disconnected.
+func (s *MemoryStore) DisconnectIntegration(id string) (*Integration, error) {
+	integ, err := s.GetIntegration(id)
+	if err != nil {
+		return nil, err
+	}
+	integ.Status = "disconnected"
+	integ.Health = "unknown"
+	return integ, nil
+}
+
+// SyncIntegration runs a simulated sync and bumps asset counts.
+func (s *MemoryStore) SyncIntegration(id string) (*Integration, error) {
+	integ, err := s.GetIntegration(id)
+	if err != nil {
+		return nil, err
+	}
+	integ.LastSync = time.Now().UTC().Format(time.RFC3339)
+	newAssets := int32((time.Now().UnixNano() % 4) + 1)
+	integ.AssetsFound += newAssets
+	integ.Health = "healthy"
+	return integ, nil
 }

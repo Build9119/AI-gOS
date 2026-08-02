@@ -23,6 +23,36 @@ func (s *ConnectorService) ListConnectors() []db.Connector {
 	return s.store.Connectors
 }
 
+// ListIntegrations returns all enterprise integrations.
+func (s *ConnectorService) ListIntegrations() []db.Integration {
+	return s.store.ListIntegrations()
+}
+
+// GetIntegration returns a single integration.
+func (s *ConnectorService) GetIntegration(id string) (*db.Integration, error) {
+	return s.store.GetIntegration(id)
+}
+
+// SaveIntegrationConfig saves partial integration configuration.
+func (s *ConnectorService) SaveIntegrationConfig(id string, cfg map[string]interface{}) (*db.Integration, error) {
+	return s.store.SaveIntegrationConfig(id, cfg)
+}
+
+// ConnectIntegration connects and syncs an integration.
+func (s *ConnectorService) ConnectIntegration(id string) (*db.Integration, error) {
+	return s.store.ConnectIntegration(id)
+}
+
+// DisconnectIntegration disconnects an integration.
+func (s *ConnectorService) DisconnectIntegration(id string) (*db.Integration, error) {
+	return s.store.DisconnectIntegration(id)
+}
+
+// SyncIntegration runs a sync on an integration.
+func (s *ConnectorService) SyncIntegration(id string) (*db.Integration, error) {
+	return s.store.SyncIntegration(id)
+}
+
 // GetConnector returns a single connector by its ID.
 func (s *ConnectorService) GetConnector(id string) (*db.Connector, error) {
 	for _, c := range s.store.Connectors {

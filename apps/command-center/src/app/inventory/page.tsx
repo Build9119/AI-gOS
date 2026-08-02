@@ -4,7 +4,8 @@ import { AppPage } from "@/components/layout/app-page";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Search, Package, Cpu, Bot, Brain, AlertTriangle, CheckCircle, Clock, Filter } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { inventory as invApi } from "@/lib/api";
 import { CardSkeleton, KPISkeleton, TableSkeleton } from "@/components/ui/skeleton";
 
@@ -24,9 +25,40 @@ const fallbackAssets = [
 ];
 
 export default function InventoryPage() {
+  return (
+    <Suspense fallback={null}>
+      <InventoryContent />
+    </Suspense>
+  );
+}
+
+function InventoryContent() {
   const [liveAssets, setLiveAssets] = useState<any[]>([]);
-  useEffect(() => { invApi.assets().then(r => setLiveAssets(r.assets || [])).catch(() => {}); }, []);
-  const displayAssets = liveAssets.length > 0 ? liveAssets : fallbackAssets;
+  const searchParams = useSearchParams();
+  const search = searchParams?.get("search")?.toLowerCase() || "";
+  const statusFilter = searchParams?.get("status") || "";
+  const deptFilter = searchParams?.get("department") || "";
+
+  useEffect(() => {
+    invApi.assets({ search: search || undefined, status: statusFilter || undefined, department: deptFilter || undefined })
+      .then(r => setLiveAssets(r.assets || []))
+      .catch(() => {});
+  }, [search, statusFilter, deptFilter]);
+
+  const mapped = useMemo(() => liveAssets.map((a: any) => ({
+    id: a.id,
+    name: a.name,
+    type: a.type,
+    dept: a.department,
+    status: a.status,
+    risk: (a.risk_score ?? 0) >= 85 ? "critical" : (a.risk_score ?? 0) >= 70 ? "high" : (a.risk_score ?? 0) >= 50 ? "medium" : "low",
+    version: a.version,
+    lastScan: a.last_active || "-",
+    owner: a.owner,
+    cost: a.monthly_cost || 0,
+  })), [liveAssets]);
+
+  const displayAssets = mapped.length > 0 ? mapped : fallbackAssets;
   const activeAssets = displayAssets.filter((a: any) => a.status === "active").length;
   const shadowAssets = displayAssets.filter((a: any) => a.status === "shadow").length;
   const highRisk = displayAssets.filter((a: any) => a.risk === "high" || a.risk === "critical").length;

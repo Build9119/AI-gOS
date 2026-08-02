@@ -8,6 +8,7 @@ const protectedRoutes = [
   "/security", "/copilot", "/optimize", "/governance", "/audit", "/trust",
   "/identity", "/discovery", "/inventory", "/registry", "/marketplace",
   "/cost", "/observability", "/workflows", "/prompts", "/model-runtime",
+  "/integrations",
 ];
 
 const providers: Provider[] = [
@@ -31,6 +32,7 @@ if (process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET) {
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   providers,
+  trustHost: true,
   pages: { signIn: "/auth/signin", error: "/auth/error" },
   callbacks: {
     authorized({ auth, request: { nextUrl } }) {

@@ -10,6 +10,7 @@ async function fetchJSON<T>(path: string, init?: RequestInit): Promise<T> {
 export interface Asset { id: string; name: string; type: string; description: string; owner: string; department: string; risk_score: number; trust_score: number; compliance_score: number; status: string; version: string; model_type: string; monthly_cost: number; tokens_used: number; requests_count: number; }
 export interface AssetStats { total_assets: number; active_assets: number; avg_risk_score: number; avg_trust_score: number; total_monthly_spend: number; shadow_ai_count: number; total_agents: number; active_agents: number; }
 export interface Connector { id: string; name: string; provider: string; status: string; assets_found: number; is_active: boolean; }
+export interface Integration { id: string; name: string; provider: string; status: string; category: string; description: string; scope?: string[]; config?: Record<string, unknown>; assets_found: number; last_sync?: string; config_complete: boolean; health: string; }
 export interface Policy { id: string; name: string; description: string; framework: string; status: string; severity: string; triggers: string[]; affected_assets: number; }
 export interface AuditEvent { id: string; event_type: string; actor: string; action: string; resource_type: string; status: string; message: string; }
 export interface Threat { id: string; type: string; severity: string; status: string; source: string; description: string; mitigated: boolean; }
@@ -19,10 +20,20 @@ export interface Workflow { id: string; name: string; status: string; trigger: s
 export interface Prompt { id: string; name: string; category: string; status: string; }
 export interface AgentHealth { total: number; running: number; stopped: number; error: number; }
 
+export interface Control { id: string; name: string; description: string; framework: string; status: string; score: number; affected_assets?: string[]; }
+export interface FrameworkStatus { framework: string; score: number; status: string; controls: Control[]; failing_count: number; at_risk_count: number; }
+export interface AttentionItem { id: string; title: string; description: string; severity: string; category: string; framework?: string; affected_assets?: string[]; recommended_action: string; drilldown_path?: string; }
+export interface InsightsResponse { frameworks: FrameworkStatus[]; attention_items: AttentionItem[]; optimizations: { name: string; category: string; potential_savings_monthly: number; effort: string; description: string }[]; summary: Record<string, number>; }
+export interface ExecutiveKPIs { ai_roi: number; ai_roi_annual: number; annual_ai_spend: number; estimated_business_value: number; cost_savings_ytd: number; cost_savings_rate: number; shadow_ai_discovered: number; shadow_ai_by_department: Record<string, number>; compliance_trend: { label: string; value: number }[]; spend_trend: { label: string; value: number }[]; roi_trend: { label: string; value: number }[]; monthly_savings: { label: string; value: number }[]; }
+export interface CopilotResponse { query: string; intent: string; summary: string; data?: Record<string, unknown>; rows?: Record<string, unknown>[]; columns?: string[]; report?: string; follow_up?: string[]; chart_type?: string; }
+
 // ─── Inventory Service (:8080) ─────────────────────────────────────────────
 export const inventory = {
   health: () => fetchJSON<{status:string}>("/health"),
   stats: () => fetchJSON<AssetStats>("/stats"),
+  insights: () => fetchJSON<InsightsResponse>("/insights"),
+  kpi: () => fetchJSON<ExecutiveKPIs>("/kpi"),
+  copilot: (query: string) => fetchJSON<CopilotResponse>(`/copilot?q=${encodeURIComponent(query)}`),
   assets: (params?: {type?:string;department?:string;status?:string;search?:string}) => {
     const qs = new URLSearchParams();
     if (params?.type) qs.set("type", params.type);
@@ -99,6 +110,20 @@ export const prompts = {
 export const connectors = {
   health: () => fetchJSON<{status:string}>("/connectors/health"),
   list: () => fetchJSON<{connectors:Connector[]}>("/connectors"),
+};
+
+export const integrations = {
+  list: () => fetchJSON<{integrations:Integration[]; total_count:number; connected:number; disconnected:number}>("/integrations"),
+  get: (id: string) => fetchJSON<Integration>(`/integrations/${id}`),
+  connect: (id: string) => fetchJSON<{message:string; integration:Integration}>(`/integrations/${id}/connect`, { method: "POST" }),
+  disconnect: (id: string) => fetchJSON<{message:string; integration:Integration}>(`/integrations/${id}/disconnect`, { method: "POST" }),
+  sync: (id: string) => fetchJSON<{message:string; integration:Integration}>(`/integrations/${id}/sync`, { method: "POST" }),
+  saveConfig: (id: string, config: Record<string, string>) =>
+    fetchJSON<{message:string; integration:Integration}>(`/integrations/${id}/config`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(config),
+    }),
 };
 
 // ─── Data Layer (:8090) ───────────────────────────────────────────────────

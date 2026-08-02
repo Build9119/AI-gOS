@@ -22,6 +22,10 @@ func (h *RestHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/assets/{id}", h.getAsset)
 	mux.HandleFunc("POST /api/v1/assets", h.createAsset)
 	mux.HandleFunc("GET /api/v1/stats", h.getStats)
+	mux.HandleFunc("GET /api/v1/insights", h.getInsights)
+	mux.HandleFunc("GET /api/v1/kpi", h.getKPI)
+	mux.HandleFunc("GET /api/v1/copilot", h.queryCopilot)
+	mux.HandleFunc("POST /api/v1/copilot", h.queryCopilot)
 	mux.HandleFunc("GET /api/v1/health", h.health)
 }
 
@@ -88,6 +92,34 @@ func (h *RestHandler) getStats(w http.ResponseWriter, r *http.Request) {
 		"total_agents":        stats.TotalAgents,
 		"active_agents":       stats.ActiveAgents,
 	})
+}
+
+func (h *RestHandler) getInsights(w http.ResponseWriter, r *http.Request) {
+	insights := h.store.GetInsights()
+	writeJSON(w, http.StatusOK, insights)
+}
+
+func (h *RestHandler) getKPI(w http.ResponseWriter, r *http.Request) {
+	kpi := h.store.GetExecutiveKPIs()
+	writeJSON(w, http.StatusOK, kpi)
+}
+
+func (h *RestHandler) queryCopilot(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query().Get("q")
+	if query == "" {
+		var req struct {
+			Query string `json:"query"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&req); err == nil {
+			query = req.Query
+		}
+	}
+	if query == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "missing 'q' query parameter"})
+		return
+	}
+	resp := h.store.QueryCopilot(query)
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func assetToMap(a *pb.AIAsset) map[string]interface{} {
